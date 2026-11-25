@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "844970260432",
+    "project_id": "plantshare-fb",
+    "storage_bucket": "plantshare-fb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:844970260432:android:c45e77b9689499ef282bd5",
+        "android_client_info": {
+          "package_name": "com.example.plantshare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDbmi2joN5jRb93pD5UePmHNlOUvydZ9EA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
