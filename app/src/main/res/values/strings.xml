@@ -1,9 +1,48 @@
 <resources>
-<string name="app_name">PlantShare</string>
+    <string name="app_name">PlantShare</string>
 
-<!-- Bottom navigation -->
-<string name="title_discover">Découvrir</string>
-<string name="title_map">Carte</string>
-<string name="title_publish">Publier</string>
-<string name="title_profile">Profil</string>
+    <!-- Bottom navigation -->
+    <string name="title_discover">Découvrir</string>
+    <string name="title_map">Carte</string>
+    <string name="title_publish">Publier</string>
+    <string name="title_profile">Profil</string>
+
+    <!-- Login -->
+    <string name="login_title">Connexion</string>
+    <string name="login_subtitle">Connectez-vous pour publier des photos et commenter.</string>
+    <string name="login_success">Connexion réussie</string>
+
+    <!-- Register -->
+    <string name="register_title">Créer un compte</string>
+    <string name="register_subtitle">Vos likes en mode anonyme sont conservés.</string>
+    <string name="register_success">Compte créé</string>
+
+    <!-- Form fields -->
+    <string name="hint_display_name">Nom affiché</string>
+    <string name="hint_email">Adresse e-mail</string>
+    <string name="hint_password">Mot de passe</string>
+    <string name="hint_confirm_password">Confirmer le mot de passe</string>
+
+    <!-- Actions -->
+    <string name="action_login">Se connecter</string>
+    <string name="action_register">Créer un compte</string>
+    <string name="action_logout">Se déconnecter</string>
+    <string name="action_go_to_register">Pas encore de compte ? Créer un compte</string>
+    <string name="action_go_to_login">Déjà un compte ? Se connecter</string>
+
+    <!-- Profile -->
+    <string name="profile_anonymous_title">Mode anonyme</string>
+    <string name="profile_anonymous_text">Vous pouvez parcourir, liker et signaler des photos. Connectez-vous pour publier et commenter.</string>
+    <string name="logout_success">Vous êtes déconnecté</string>
+
+    <!-- Errors -->
+    <string name="error_required">Champ obligatoire</string>
+    <string name="error_invalid_email">Adresse e-mail invalide</string>
+    <string name="error_weak_password">Au moins 6 caractères</string>
+    <string name="error_password_mismatch">Les mots de passe ne correspondent pas</string>
+    <string name="error_email_in_use">Cette adresse e-mail est déjà utilisée</string>
+    <string name="error_wrong_credentials">E-mail ou mot de passe incorrect</string>
+    <string name="error_network">Pas de connexion Internet</string>
+    <string name="error_too_many_requests">Trop de tentatives, réessayez plus tard</string>
+    <string name="error_generic">Une erreur est survenue, réessayez</string>
 </resources>
