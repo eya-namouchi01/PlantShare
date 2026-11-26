@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/discoverFragment"
+        android:icon="@drawable/ic_nav_discover"
+        android:title="@string/title_discover" />
+
+    <item
+        android:id="@+id/mapFragment"
+        android:icon="@drawable/ic_nav_map"
+        android:title="@string/title_map" />
+
+    <item
+        android:id="@+id/publishFragment"
+        android:icon="@drawable/ic_nav_publish"
+        android:title="@string/title_publish" />
+
+    <item
+        android:id="@+id/profileFragment"
+        android:icon="@drawable/ic_nav_profile"
+        android:title="@string/title_profile" />
+
+</menu>

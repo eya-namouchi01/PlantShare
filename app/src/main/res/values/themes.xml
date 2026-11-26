@@ -1,8 +1,25 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.PlantShare" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+
+    <!-- Light theme only: simpler to keep consistent for this project -->
+    <style name="Base.Theme.PlantShare" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/leaf_600</item>
+        <item name="colorOnPrimary">@color/neutral_0</item>
+        <item name="colorPrimaryContainer">@color/leaf_100</item>
+        <item name="colorOnPrimaryContainer">@color/leaf_900</item>
+
+        <item name="colorSecondaryContainer">@color/leaf_100</item>
+        <item name="colorOnSecondaryContainer">@color/leaf_900</item>
+
+        <item name="android:colorBackground">@color/neutral_50</item>
+        <item name="colorSurface">@color/neutral_0</item>
+        <item name="colorOnSurface">@color/neutral_900</item>
+        <item name="colorOnSurfaceVariant">@color/neutral_600</item>
+        <item name="colorOutline">@color/neutral_200</item>
+        <item name="colorError">@color/error_600</item>
+
+        <!-- Dark status-bar icons on the light background -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="Theme.PlantShare" parent="Base.Theme.PlantShare" />

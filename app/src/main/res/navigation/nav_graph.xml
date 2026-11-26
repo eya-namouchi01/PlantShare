@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Destination ids must match the item ids of res/menu/bottom_nav_menu.xml -->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/discoverFragment">
+
+    <fragment
+        android:id="@+id/discoverFragment"
+        android:name="com.example.plantshare.ui.discover.DiscoverFragment"
+        android:label="@string/title_discover" />
+
+    <fragment
+        android:id="@+id/mapFragment"
+        android:name="com.example.plantshare.ui.map.MapFragment"
+        android:label="@string/title_map" />
+
+    <fragment
+        android:id="@+id/publishFragment"
+        android:name="com.example.plantshare.ui.publish.PublishFragment"
+        android:label="@string/title_publish" />
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.example.plantshare.ui.profile.ProfileFragment"
+        android:label="@string/title_profile" />
+
+</navigation>
