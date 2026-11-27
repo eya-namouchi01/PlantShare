@@ -129,7 +129,7 @@ public class PhotoAdapter extends RecyclerView.Adapter<PhotoAdapter.PhotoViewHol
             itemView.setOnClickListener(listener == null ? null : v -> listener.onPhotoClick(photo));
         }
 
-        /** Species name when known (step 11), otherwise the place name. */
+        /** Species name when known, otherwise the place name. */
         private String titleOf(Photo photo) {
             if (photo.speciesCommonName != null && !photo.speciesCommonName.isEmpty()) {
                 return photo.speciesCommonName;

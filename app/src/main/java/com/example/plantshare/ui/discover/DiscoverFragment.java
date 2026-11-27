@@ -21,6 +21,7 @@ import com.example.plantshare.R;
 import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.model.Photo;
+import com.example.plantshare.ui.detail.PhotoDetailActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
@@ -61,6 +62,8 @@ public class DiscoverFragment extends Fragment {
         displayModeButton = view.findViewById(R.id.display_mode_button);
 
         recyclerView.setAdapter(adapter);
+        adapter.setOnPhotoClickListener(photo ->
+                PhotoDetailActivity.start(requireContext(), photo.id));
         applyDisplayMode(loadDisplayMode());
 
         displayModeButton.setOnClickListener(v -> {

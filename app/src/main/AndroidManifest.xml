@@ -47,6 +47,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".ui.detail.PhotoDetailActivity"
+            android:exported="false" />
+
         <!-- Gives the camera app a temporary file to write the photo into -->
         <provider
             android:name="androidx.core.content.FileProvider"

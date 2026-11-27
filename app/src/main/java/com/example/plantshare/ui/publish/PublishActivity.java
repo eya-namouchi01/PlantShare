@@ -33,6 +33,7 @@ import com.example.plantshare.data.MediaRepository;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.model.Photo;
 import com.example.plantshare.ui.auth.LoginActivity;
+import com.example.plantshare.ui.detail.PhotoDetailActivity;
 import com.example.plantshare.util.DateUtils;
 import com.example.plantshare.util.ImageUtils;
 import com.example.plantshare.util.LocationUtils;
@@ -416,6 +417,8 @@ public class PublishActivity extends AppCompatActivity {
                 Log.d(TAG, "Photo published: " + photoId);
                 setLoading(false);
                 Toast.makeText(PublishActivity.this, R.string.publish_success, Toast.LENGTH_SHORT).show();
+                PhotoDetailActivity.start(PublishActivity.this, photoId);
+
                 finish();
             }
 

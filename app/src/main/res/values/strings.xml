@@ -30,6 +30,7 @@
     <string name="action_go_to_register">Pas encore de compte ? Créer un compte</string>
     <string name="action_go_to_login">Déjà un compte ? Se connecter</string>
     <string name="action_close">Fermer</string>
+    <string name="action_back">Retour</string>
 
     <!-- Profile -->
     <string name="profile_anonymous_title">Mode anonyme</string>
@@ -83,6 +84,15 @@
     <string name="photo_author_and_date">Par %1$s · %2$s</string>
     <string name="photo_likes_description">Likes</string>
     <string name="photo_comments_description">Commentaires</string>
+
+    <!-- Photo detail -->
+    <string name="detail_error">Impossible de charger cette photo.</string>
+    <string name="detail_location_exact">Position exacte · %1$s</string>
+    <string name="detail_location_approximate">Position approximative (≈ 100 m) · %1$s</string>
+    <string name="detail_taken_on">Prise le %1$s</string>
+    <string name="detail_published_by">Publiée par %1$s le %2$s</string>
+    <string name="detail_section_description">Description</string>
+    <string name="detail_section_how_to_get_there">Comment y aller</string>
 
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
