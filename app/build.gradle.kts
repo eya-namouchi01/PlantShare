@@ -52,4 +52,8 @@ dependencies {
     implementation("androidx.navigation:navigation-ui:2.8.5")
     // GPS location at publication time
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Photo list, pull-to-refresh and image loading
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation("com.github.bumptech.glide:glide:4.16.0")
 }

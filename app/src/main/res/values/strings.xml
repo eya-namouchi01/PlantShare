@@ -56,7 +56,6 @@
     <string name="publish_refresh_location">Actualiser</string>
     <string name="publish_location_searching">Recherche de la position…</string>
     <string name="publish_location_unavailable">Position indisponible, réessayez</string>
-    <string name="publish_location_approximate">%1$s (approximative, autorisez la position exacte pour plus de précision)</string>
     <string name="publish_location_denied">Autorisez la localisation pour publier</string>
     <string name="publish_precise_location">Position exacte</string>
     <string name="publish_precise_location_help">Désactivé : la position est arrondie à environ 100 m.</string>
@@ -70,6 +69,20 @@
     <string name="publish_error_no_image">Choisissez une photo</string>
     <string name="publish_error_no_location">Position introuvable : touchez Actualiser</string>
     <string name="publish_place_suggested">Adresse proposée d\'après votre position, modifiable</string>
+    <string name="publish_location_approximate">%1$s (approximative, autorisez la position exacte pour plus de précision)</string>
+
+    <!-- Discover -->
+    <string name="discover_empty">Aucune photo pour le moment. Publiez la première depuis l\'onglet Publier.</string>
+    <string name="discover_error">Impossible de charger les photos. Tirez vers le bas pour réessayer.</string>
+    <string name="discover_show_list">Afficher en liste</string>
+    <string name="discover_show_grid">Afficher en grille</string>
+
+    <!-- Photo item -->
+    <string name="photo_thumbnail_description">Photo de la plante</string>
+    <string name="photo_place_and_site">%1$s · %2$s</string>
+    <string name="photo_author_and_date">Par %1$s · %2$s</string>
+    <string name="photo_likes_description">Likes</string>
+    <string name="photo_comments_description">Commentaires</string>
 
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
