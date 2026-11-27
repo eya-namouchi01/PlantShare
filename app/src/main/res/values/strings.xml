@@ -29,11 +29,47 @@
     <string name="action_logout">Se déconnecter</string>
     <string name="action_go_to_register">Pas encore de compte ? Créer un compte</string>
     <string name="action_go_to_login">Déjà un compte ? Se connecter</string>
+    <string name="action_close">Fermer</string>
 
     <!-- Profile -->
     <string name="profile_anonymous_title">Mode anonyme</string>
     <string name="profile_anonymous_text">Vous pouvez parcourir, liker et signaler des photos. Connectez-vous pour publier et commenter.</string>
     <string name="logout_success">Vous êtes déconnecté</string>
+
+    <!-- Sites -->
+    <string name="site_triolet">Campus Triolet</string>
+    <string name="site_jardin_plantes">Jardin des plantes</string>
+
+    <!-- Publish -->
+    <string name="publish_title">Nouvelle publication</string>
+    <string name="publish_intro">Partagez une plante du campus Triolet ou du jardin des plantes.</string>
+    <string name="publish_new">Publier une photo</string>
+    <string name="publish_login_required">Connectez-vous pour publier une photo.</string>
+    <string name="publish_section_photo">Photo</string>
+    <string name="publish_section_location">Localisation</string>
+    <string name="publish_section_date">Date de prise de vue</string>
+    <string name="publish_section_texts">Description</string>
+    <string name="publish_no_photo">Aucune photo sélectionnée</string>
+    <string name="publish_preview_description">Aperçu de la photo</string>
+    <string name="publish_camera">Appareil photo</string>
+    <string name="publish_gallery">Galerie</string>
+    <string name="publish_refresh_location">Actualiser</string>
+    <string name="publish_location_searching">Recherche de la position…</string>
+    <string name="publish_location_unavailable">Position indisponible, réessayez</string>
+    <string name="publish_location_approximate">%1$s (approximative, autorisez la position exacte pour plus de précision)</string>
+    <string name="publish_location_denied">Autorisez la localisation pour publier</string>
+    <string name="publish_precise_location">Position exacte</string>
+    <string name="publish_precise_location_help">Désactivé : la position est arrondie à environ 100 m.</string>
+    <string name="publish_hint_place">Lieu (ex. Bâtiment 5, allée des platanes)</string>
+    <string name="publish_taken_on">Prise le %1$s</string>
+    <string name="publish_hint_description">Description de la plante</string>
+    <string name="publish_hint_how_to_get_there">Comment y aller</string>
+    <string name="publish_action">Publier</string>
+    <string name="publish_success">Photo publiée</string>
+    <string name="publish_error">La publication a échoué, réessayez</string>
+    <string name="publish_error_no_image">Choisissez une photo</string>
+    <string name="publish_error_no_location">Position introuvable : touchez Actualiser</string>
+    <string name="publish_place_suggested">Adresse proposée d\'après votre position, modifiable</string>
 
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
