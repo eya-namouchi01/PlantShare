@@ -25,11 +25,14 @@ import com.example.plantshare.model.Photo;
 import com.example.plantshare.util.DateUtils;
 import com.example.plantshare.util.ImageUtils;
 import com.example.plantshare.util.LocationUtils;
+import com.example.plantshare.util.MapUtils;
 import com.google.android.material.appbar.MaterialToolbar;
+
+import org.osmdroid.views.MapView;
 
 /**
  * Detail screen of one photo: full image, place, location precision, dates,
- * author and texts, followed by likes, reports and comments.
+ * author, texts and a mini-map, followed by likes, reports and comments.
  * Visible to everyone, anonymous visitors included.
  */
 public class PhotoDetailActivity extends AppCompatActivity {
@@ -55,6 +58,8 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private TextView descriptionText;
     private View howToGetThereSection;
     private TextView howToGetThereText;
+    private View miniMapCard;
+    private MapView miniMap;
 
     private String photoId;
 
@@ -102,6 +107,8 @@ public class PhotoDetailActivity extends AppCompatActivity {
         descriptionText = findViewById(R.id.photo_description);
         howToGetThereSection = findViewById(R.id.how_to_get_there_section);
         howToGetThereText = findViewById(R.id.photo_how_to_get_there);
+        miniMapCard = findViewById(R.id.mini_map_card);
+        miniMap = findViewById(R.id.mini_map);
     }
 
     private void loadPhoto() {
@@ -161,6 +168,31 @@ public class PhotoDetailActivity extends AppCompatActivity {
 
         showOptionalSection(descriptionSection, descriptionText, photo.description);
         showOptionalSection(howToGetThereSection, howToGetThereText, photo.howToGetThere);
+        showMiniMap(photo);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        miniMap.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        miniMap.onPause();
+    }
+
+    /** Static map centred on the photo, with its pin and, if approximate, its area. */
+    private void showMiniMap(Photo photo) {
+        MapUtils.setup(miniMap);
+        miniMap.setMultiTouchControls(false);
+        miniMap.setOnTouchListener((v, event) -> true); // display only
+        miniMap.getController().setZoom(photo.preciseLocation ? 18.0 : 17.0);
+        miniMap.getController().setCenter(MapUtils.positionOf(photo));
+        MapUtils.addApproximateArea(miniMap, photo);
+        MapUtils.addPhotoMarker(miniMap, photo);
+        miniMapCard.setVisibility(View.VISIBLE);
     }
 
     /** Loads the 1024 px image from the "media" collection. */

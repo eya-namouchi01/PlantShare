@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Current position: blue dot with a white ring -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="22"
+    android:viewportHeight="22">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M21,11A10,10 0,1 1,1 11A10,10 0,1 1,21 11Z" />
+    <path
+        android:fillColor="#FF2B6CB0"
+        android:pathData="M18,11A7,7 0,1 1,4 11A7,7 0,1 1,18 11Z" />
+</vector>

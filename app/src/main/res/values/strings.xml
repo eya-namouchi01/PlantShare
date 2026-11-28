@@ -150,6 +150,9 @@
         <item quantity="other">%1$d filtres actifs</item>
     </plurals>
 
+    <!-- Map -->
+    <string name="map_my_position">Centrer sur ma position</string>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>

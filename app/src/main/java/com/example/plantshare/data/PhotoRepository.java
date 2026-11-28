@@ -152,6 +152,16 @@ public class PhotoRepository {
                 .addOnFailureListener(callback::onError);
     }
 
+    /** Recent photos to show on the map (hidden photos excluded). */
+    public void getMapPhotos(Callback<List<Photo>> callback) {
+        db.collection(FirestoreContract.PHOTOS)
+                .orderBy(FirestoreContract.F_CREATED_AT, Query.Direction.DESCENDING)
+                .limit(SEARCH_POOL_SIZE)
+                .get()
+                .addOnSuccessListener(snapshot -> callback.onSuccess(withoutHiddenPhotos(toPhotos(snapshot))))
+                .addOnFailureListener(callback::onError);
+    }
+
     /** Distinct place names and authors of the published photos. */
     public void getFilterOptions(Callback<FilterOptions> callback) {
         db.collection(FirestoreContract.PHOTOS)
