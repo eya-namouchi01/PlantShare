@@ -2,6 +2,7 @@ package com.example.plantshare.ui.discover;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -11,6 +12,8 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.os.BundleCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -23,6 +26,7 @@ import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.InteractionRepository;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.model.Photo;
+import com.example.plantshare.model.PhotoFilter;
 import com.example.plantshare.ui.detail.PhotoDetailActivity;
 import com.google.android.material.button.MaterialButton;
 
@@ -32,8 +36,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Discover tab: random feed of public photos, shown as a grid or a list.
- * Visible to everyone, including anonymous visitors.
+ * Discover tab: random feed of public photos, or the results of a filter,
+ * shown as a grid or a list. Visible to everyone, anonymous visitors included.
  */
 public class DiscoverFragment extends Fragment {
 
@@ -42,22 +46,29 @@ public class DiscoverFragment extends Fragment {
     private static final int GRID_COLUMNS = 2;
     private static final String PREFS = "discover_prefs";
     private static final String PREF_DISPLAY_MODE = "display_mode";
+    private static final String STATE_FILTER = "current_filter";
 
     private final AuthRepository authRepository = new AuthRepository();
     private final PhotoRepository photoRepository = new PhotoRepository();
     private final InteractionRepository interactionRepository = new InteractionRepository();
     private final PhotoAdapter adapter = new PhotoAdapter();
 
-    /** Photos reported by the current user: never shown to them again. */
-    private Set<String> myReportedIds = new HashSet<>();
-
-    /** True once the feed has been loaded, so that later resumes only refresh counters. */
-    private boolean feedLoaded;
-
     private RecyclerView recyclerView;
     private SwipeRefreshLayout swipeRefresh;
     private TextView emptyText;
     private MaterialButton displayModeButton;
+    private MaterialButton filterButton;
+    private View activeFilterBar;
+    private TextView activeFilterText;
+
+    /** Null: random feed. Otherwise: filtered results. */
+    @Nullable private PhotoFilter currentFilter;
+
+    /** True once photos have been loaded, so that later resumes only refresh them. */
+    private boolean photosLoaded;
+
+    /** Photos reported by the current user as abuse: never shown to them again. */
+    private Set<String> myReportedIds = new HashSet<>();
 
     @Nullable
     @Override
@@ -73,6 +84,13 @@ public class DiscoverFragment extends Fragment {
         swipeRefresh = view.findViewById(R.id.swipe_refresh);
         emptyText = view.findViewById(R.id.empty_text);
         displayModeButton = view.findViewById(R.id.display_mode_button);
+        filterButton = view.findViewById(R.id.filter_button);
+        activeFilterBar = view.findViewById(R.id.active_filter_bar);
+        activeFilterText = view.findViewById(R.id.active_filter_text);
+
+        if (savedInstanceState != null) {
+            currentFilter = BundleCompat.getSerializable(savedInstanceState, STATE_FILTER, PhotoFilter.class);
+        }
 
         recyclerView.setAdapter(adapter);
         adapter.setOnPhotoClickListener(photo ->
@@ -87,10 +105,26 @@ public class DiscoverFragment extends Fragment {
             saveDisplayMode(next);
         });
 
-        swipeRefresh.setColorSchemeResources(R.color.leaf_600);
-        swipeRefresh.setOnRefreshListener(this::loadFeed);
+        filterButton.setOnClickListener(v ->
+                FilterBottomSheet.newInstance(currentFilter)
+                        .show(getChildFragmentManager(), FilterBottomSheet.TAG));
+        view.findViewById(R.id.clear_filter_button).setOnClickListener(v -> setFilter(null));
 
-        loadFeed();
+        getChildFragmentManager().setFragmentResultListener(FilterBottomSheet.REQUEST_KEY,
+                getViewLifecycleOwner(), (requestKey, result) -> setFilter(
+                        BundleCompat.getSerializable(result, FilterBottomSheet.RESULT_FILTER, PhotoFilter.class)));
+
+        swipeRefresh.setColorSchemeResources(R.color.leaf_600);
+        swipeRefresh.setOnRefreshListener(this::loadPhotos);
+
+        updateFilterUi();
+        loadPhotos();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putSerializable(STATE_FILTER, currentFilter);
     }
 
     @Override
@@ -98,61 +132,89 @@ public class DiscoverFragment extends Fragment {
         super.onResume();
         // The user may have logged in or out, liked or commented on the detail screen.
         adapter.setCurrentUserId(authRepository.getUid());
-        if (feedLoaded) refreshDisplayedPhotos();
-    }
-
-    private void loadFeed() {
-        swipeRefresh.setRefreshing(true);
-        loadMyReportedIds(this::loadRandomPhotos);
-    }
-
-    private void loadRandomPhotos() {
-        photoRepository.getRandomFeed(FEED_SIZE, new Callback<List<Photo>>() {
-            @Override
-            public void onSuccess(List<Photo> photos) {
-                if (!isAdded()) return;
-                swipeRefresh.setRefreshing(false);
-                feedLoaded = true;
-                photos = withoutMyReports(photos);
-                adapter.setPhotos(photos);
-                emptyText.setText(R.string.discover_empty);
-                emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
+        if (photosLoaded) {
+            if (currentFilter == null) {
+                refreshDisplayedPhotos();
+            } else {
+                loadPhotos();
             }
+        }
+    }
 
-            @Override
-            public void onError(Exception e) {
-                if (!isAdded()) return;
-                Log.e(TAG, "Feed loading failed", e);
-                swipeRefresh.setRefreshing(false);
-                emptyText.setText(R.string.discover_error);
-                emptyText.setVisibility(View.VISIBLE);
+    // --------------------------------------------------------------- filter
+
+    private void setFilter(@Nullable PhotoFilter filter) {
+        currentFilter = filter;
+        updateFilterUi();
+        loadPhotos();
+    }
+
+    private void updateFilterUi() {
+        boolean active = currentFilter != null && !currentFilter.isEmpty();
+        activeFilterBar.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (active) {
+            int count = currentFilter.countActive();
+            activeFilterText.setText(getResources().getQuantityString(R.plurals.filter_active_count, count, count));
+        }
+        filterButton.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(requireContext(),
+                active ? R.color.leaf_600 : R.color.neutral_600)));
+    }
+
+    // ---------------------------------------------------------------- loading
+
+    /** Random feed without filter, filtered search otherwise. */
+    private void loadPhotos() {
+        swipeRefresh.setRefreshing(true);
+        loadMyReportedIds(() -> {
+            Callback<List<Photo>> callback = new Callback<List<Photo>>() {
+                @Override
+                public void onSuccess(List<Photo> photos) {
+                    if (!isAdded()) return;
+                    swipeRefresh.setRefreshing(false);
+                    photosLoaded = true;
+                    showPhotos(withoutMyReports(photos));
+                }
+
+                @Override
+                public void onError(Exception e) {
+                    if (!isAdded()) return;
+                    Log.e(TAG, "Photo loading failed", e);
+                    swipeRefresh.setRefreshing(false);
+                    emptyText.setText(R.string.discover_error);
+                    emptyText.setVisibility(View.VISIBLE);
+                }
+            };
+            if (currentFilter == null) {
+                photoRepository.getRandomFeed(FEED_SIZE, callback);
+            } else {
+                photoRepository.search(currentFilter, callback);
             }
         });
     }
 
     /** Reloads the photos already shown, keeping their order (updates likes and comments). */
     private void refreshDisplayedPhotos() {
-        loadMyReportedIds(this::reloadDisplayedPhotos);
+        loadMyReportedIds(() -> photoRepository.getPhotosByIds(adapter.getPhotoIds(),
+                new Callback<List<Photo>>() {
+                    @Override
+                    public void onSuccess(List<Photo> photos) {
+                        if (isAdded()) showPhotos(withoutMyReports(photos));
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        Log.w(TAG, "Counter refresh failed", e);
+                    }
+                }));
     }
 
-    private void reloadDisplayedPhotos() {
-        photoRepository.getPhotosByIds(adapter.getPhotoIds(), new Callback<List<Photo>>() {
-            @Override
-            public void onSuccess(List<Photo> photos) {
-                if (!isAdded()) return;
-                photos = withoutMyReports(photos);
-                adapter.setPhotos(photos);
-                emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
-            }
-
-            @Override
-            public void onError(Exception e) {
-                Log.w(TAG, "Counter refresh failed", e);
-            }
-        });
+    private void showPhotos(List<Photo> photos) {
+        adapter.setPhotos(photos);
+        emptyText.setText(currentFilter == null ? R.string.discover_empty : R.string.filter_no_result);
+        emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    /** Loads the ids of the photos reported by the current user, then runs the next action. */
+    /** Loads the ids of the photos reported as abuse by the current user, then runs the next action. */
     private void loadMyReportedIds(Runnable next) {
         interactionRepository.getMyReportedPhotoIds(new Callback<Set<String>>() {
             @Override
@@ -164,7 +226,7 @@ public class DiscoverFragment extends Fragment {
 
             @Override
             public void onError(Exception e) {
-                // Not blocking: the feed is shown without this filter.
+                // Not blocking: the photos are shown without this filter.
                 Log.w(TAG, "Reported ids loading failed", e);
                 if (isAdded()) next.run();
             }
@@ -178,6 +240,8 @@ public class DiscoverFragment extends Fragment {
         }
         return visible;
     }
+
+    // ----------------------------------------------------------- display mode
 
     private void applyDisplayMode(int mode) {
         adapter.setDisplayMode(mode);

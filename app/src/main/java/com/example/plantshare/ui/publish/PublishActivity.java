@@ -60,6 +60,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
+import com.example.plantshare.model.FilterOptions;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 /**
  * Publication form: photo (camera or gallery), location, site, place name,
  * shooting date and texts. The image is stored in "media", then the photo
@@ -83,7 +85,7 @@ public class PublishActivity extends AppCompatActivity {
     private MaterialSwitch preciseSwitch;
     private RadioGroup siteGroup;
     private TextInputLayout placeLayout;
-    private TextInputEditText placeInput;
+    private MaterialAutoCompleteTextView placeInput;
     private TextInputEditText descriptionInput;
     private TextInputEditText howToGetThereInput;
     private MaterialButton dateButton;
@@ -145,6 +147,7 @@ public class PublishActivity extends AppCompatActivity {
 
         updateDateButton();
         requestLocation();
+        loadPlaceSuggestions();
     }
 
     @Override
@@ -301,6 +304,21 @@ public class PublishActivity extends AppCompatActivity {
         }
     }
 
+    /** Suggests the place names already used by other publications. */
+    private void loadPlaceSuggestions() {
+        photoRepository.getFilterOptions(new Callback<FilterOptions>() {
+            @Override
+            public void onSuccess(FilterOptions options) {
+                if (!isFinishing()) placeInput.setSimpleItems(options.placeNames.toArray(new String[0]));
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.w(TAG, "Place suggestions loading failed", e);
+            }
+        });
+    }
+
     /** Fills the place field with the address, only if the user has not typed anything. */
     private void applyPlaceSuggestion(List<Address> addresses) {
         if (isFinishing() || addresses == null || addresses.isEmpty()) return;
@@ -313,7 +331,7 @@ public class PublishActivity extends AppCompatActivity {
         if (TextUtils.isEmpty(suggestion)) return;
 
         if (TextUtils.isEmpty(textOf(placeInput))) {
-            placeInput.setText(suggestion);
+            placeInput.setText(suggestion, false);
             placeLayout.setHelperText(getString(R.string.publish_place_suggested));
         }
     }
@@ -440,7 +458,7 @@ public class PublishActivity extends AppCompatActivity {
         publishButton.setEnabled(!loading);
     }
 
-    private static String textOf(TextInputEditText input) {
+    private static String textOf(TextView input) {
         return input.getText() == null ? "" : input.getText().toString().trim();
     }
 }

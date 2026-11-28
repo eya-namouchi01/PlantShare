@@ -123,6 +123,33 @@
         <item>Autre</item>
     </string-array>
 
+    <!-- Filters -->
+    <string name="filter_title">Filtrer les photos</string>
+    <string name="filter_section_site">Site</string>
+    <string name="filter_site_all">Tous</string>
+    <string name="filter_section_place">Lieu</string>
+    <string name="filter_place_hint">Ex. Bâtiment 5</string>
+    <string name="filter_section_author">Auteur</string>
+    <string name="filter_all_authors">Tous les auteurs</string>
+    <string name="filter_author_you">Vous</string>
+    <string name="filter_section_period">Période de prise de vue</string>
+    <string name="filter_period_title">Choisir une période</string>
+    <string name="filter_period_any">Toutes les dates</string>
+    <string name="filter_period_value">Du %1$s au %2$s</string>
+    <string name="filter_section_radius">Autour de moi</string>
+    <string name="filter_radius_switch">Limiter à un rayon autour de ma position</string>
+    <string name="filter_radius_off">Désactivé</string>
+    <string name="filter_radius_value">Rayon : %1$d m</string>
+    <string name="filter_radius_no_location">Position introuvable : désactivez le rayon ou réessayez</string>
+    <string name="filter_apply">Appliquer</string>
+    <string name="filter_reset">Réinitialiser</string>
+    <string name="filter_clear">Effacer</string>
+    <string name="filter_no_result">Aucune photo ne correspond à ces filtres.</string>
+    <plurals name="filter_active_count">
+        <item quantity="one">%1$d filtre actif</item>
+        <item quantity="other">%1$d filtres actifs</item>
+    </plurals>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>
