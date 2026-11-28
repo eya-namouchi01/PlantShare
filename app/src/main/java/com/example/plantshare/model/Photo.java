@@ -51,6 +51,7 @@ public class Photo {
     public long likeCount;
     public long commentCount;
     public long reportCount;
+    public long abuseReportCount;    // inappropriate content + spam only
 
     /** Required by Firestore. */
     public Photo() {

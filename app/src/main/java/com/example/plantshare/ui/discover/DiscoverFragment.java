@@ -20,12 +20,16 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.example.plantshare.R;
 import com.example.plantshare.data.AuthRepository;
 import com.example.plantshare.data.Callback;
+import com.example.plantshare.data.InteractionRepository;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.model.Photo;
 import com.example.plantshare.ui.detail.PhotoDetailActivity;
 import com.google.android.material.button.MaterialButton;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Discover tab: random feed of public photos, shown as a grid or a list.
@@ -41,7 +45,11 @@ public class DiscoverFragment extends Fragment {
 
     private final AuthRepository authRepository = new AuthRepository();
     private final PhotoRepository photoRepository = new PhotoRepository();
+    private final InteractionRepository interactionRepository = new InteractionRepository();
     private final PhotoAdapter adapter = new PhotoAdapter();
+
+    /** Photos reported by the current user: never shown to them again. */
+    private Set<String> myReportedIds = new HashSet<>();
 
     /** True once the feed has been loaded, so that later resumes only refresh counters. */
     private boolean feedLoaded;
@@ -95,12 +103,17 @@ public class DiscoverFragment extends Fragment {
 
     private void loadFeed() {
         swipeRefresh.setRefreshing(true);
+        loadMyReportedIds(this::loadRandomPhotos);
+    }
+
+    private void loadRandomPhotos() {
         photoRepository.getRandomFeed(FEED_SIZE, new Callback<List<Photo>>() {
             @Override
             public void onSuccess(List<Photo> photos) {
                 if (!isAdded()) return;
                 swipeRefresh.setRefreshing(false);
                 feedLoaded = true;
+                photos = withoutMyReports(photos);
                 adapter.setPhotos(photos);
                 emptyText.setText(R.string.discover_empty);
                 emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
@@ -119,10 +132,15 @@ public class DiscoverFragment extends Fragment {
 
     /** Reloads the photos already shown, keeping their order (updates likes and comments). */
     private void refreshDisplayedPhotos() {
+        loadMyReportedIds(this::reloadDisplayedPhotos);
+    }
+
+    private void reloadDisplayedPhotos() {
         photoRepository.getPhotosByIds(adapter.getPhotoIds(), new Callback<List<Photo>>() {
             @Override
             public void onSuccess(List<Photo> photos) {
                 if (!isAdded()) return;
+                photos = withoutMyReports(photos);
                 adapter.setPhotos(photos);
                 emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
             }
@@ -132,6 +150,33 @@ public class DiscoverFragment extends Fragment {
                 Log.w(TAG, "Counter refresh failed", e);
             }
         });
+    }
+
+    /** Loads the ids of the photos reported by the current user, then runs the next action. */
+    private void loadMyReportedIds(Runnable next) {
+        interactionRepository.getMyReportedPhotoIds(new Callback<Set<String>>() {
+            @Override
+            public void onSuccess(Set<String> ids) {
+                if (!isAdded()) return;
+                myReportedIds = ids;
+                next.run();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                // Not blocking: the feed is shown without this filter.
+                Log.w(TAG, "Reported ids loading failed", e);
+                if (isAdded()) next.run();
+            }
+        });
+    }
+
+    private List<Photo> withoutMyReports(List<Photo> photos) {
+        List<Photo> visible = new ArrayList<>();
+        for (Photo photo : photos) {
+            if (!myReportedIds.contains(photo.id)) visible.add(photo);
+        }
+        return visible;
     }
 
     private void applyDisplayMode(int mode) {

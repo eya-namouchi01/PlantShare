@@ -30,6 +30,7 @@ public final class FirestoreContract {
     public static final String F_LIKE_COUNT = "likeCount";
     public static final String F_COMMENT_COUNT = "commentCount";
     public static final String F_REPORT_COUNT = "reportCount";
+    public static final String F_ABUSE_REPORT_COUNT = "abuseReportCount";
 
     // ----- follows fields -----
     public static final String F_TYPE = "type";
@@ -53,4 +54,9 @@ public final class FirestoreContract {
     public static final String REASON_WRONG_LOCATION = "WRONG_LOCATION";
     public static final String REASON_SPAM = "SPAM";
     public static final String REASON_OTHER = "OTHER";
+
+    /** Reasons that hide the photo: for the reporter at once, for everyone above the threshold. */
+    public static boolean isAbuseReason(String reason) {
+        return REASON_INAPPROPRIATE.equals(reason) || REASON_SPAM.equals(reason);
+    }
 }

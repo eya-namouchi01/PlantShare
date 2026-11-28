@@ -19,7 +19,7 @@ public class PhotoRepository {
     /** How many recent photos are loaded before shuffling for the random feed. */
     private static final int FEED_POOL_SIZE = 100;
 
-    /** Photos reported by at least this many users are hidden from lists. */
+    /** Photos reported as inappropriate or spam by at least this many users are hidden from lists. */
     public static final int REPORT_HIDE_THRESHOLD = 10;
 
     /** Maximum number of ids accepted by a Firestore "in" query. */
@@ -116,7 +116,7 @@ public class PhotoRepository {
     private static List<Photo> withoutHiddenPhotos(List<Photo> photos) {
         List<Photo> visible = new ArrayList<>();
         for (Photo photo : photos) {
-            if (photo.reportCount < REPORT_HIDE_THRESHOLD) visible.add(photo);
+            if (photo.abuseReportCount < REPORT_HIDE_THRESHOLD) visible.add(photo);
         }
         return visible;
     }

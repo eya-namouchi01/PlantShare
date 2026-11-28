@@ -11,8 +11,10 @@ import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Likes, reports and comments of a photo.
@@ -86,6 +88,28 @@ public class InteractionRepository {
                 .addOnFailureListener(callback::onError);
     }
 
+    /** Ids of the photos the current user reported as inappropriate or spam (hidden from their feed). */
+    public void getMyReportedPhotoIds(Callback<Set<String>> callback) {
+        String uid = FirebaseAuth.getInstance().getUid();
+        if (uid == null) {
+            callback.onSuccess(new HashSet<>());
+            return;
+        }
+        db.collection(FirestoreContract.REPORTS)
+                .whereEqualTo("reporterId", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    Set<String> ids = new HashSet<>();
+                    snapshot.getDocuments().forEach(doc -> {
+                        String photoId = doc.getString("photoId");
+                        String reason = doc.getString("reason");
+                        if (photoId != null && FirestoreContract.isAbuseReason(reason)) ids.add(photoId);
+                    });
+                    callback.onSuccess(ids);
+                })
+                .addOnFailureListener(callback::onError);
+    }
+
     /**
      * Reports the photo. A user can report a given photo only once:
      * returns true for a new report, false if it was already reported.
@@ -110,6 +134,9 @@ public class InteractionRepository {
                     data.put(FirestoreContract.F_CREATED_AT, FieldValue.serverTimestamp());
                     transaction.set(report, data);
                     transaction.update(photo, FirestoreContract.F_REPORT_COUNT, FieldValue.increment(1));
+                    if (FirestoreContract.isAbuseReason(reason)) {
+                        transaction.update(photo, FirestoreContract.F_ABUSE_REPORT_COUNT, FieldValue.increment(1));
+                    }
                     return true;
                 })
                 .addOnSuccessListener(callback::onSuccess)
