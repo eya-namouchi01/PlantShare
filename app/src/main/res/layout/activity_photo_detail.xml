@@ -179,47 +179,6 @@
 
                 </LinearLayout>
 
-                <!-- Like and comment counters (made interactive at step 8) -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="@string/photo_likes_description"
-                        android:src="@drawable/ic_heart"
-                        app:tint="?attr/colorOnSurfaceVariant" />
-
-                    <TextView
-                        android:id="@+id/photo_like_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="20dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="@string/photo_comments_description"
-                        android:src="@drawable/ic_message_circle"
-                        app:tint="?attr/colorOnSurfaceVariant" />
-
-                    <TextView
-                        android:id="@+id/photo_comment_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/description_section"
                     android:layout_width="match_parent"
@@ -272,14 +231,14 @@
 
                 </LinearLayout>
 
-                <!-- Mini-map, filled at step 10 -->
+                <!-- Mini-map of the photo location -->
                 <FrameLayout
                     android:id="@+id/map_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp" />
 
-                <!-- Likes, reports and comments, filled at step 8 -->
+                <!-- Likes, reports and comments (InteractionsFragment) -->
                 <FrameLayout
                     android:id="@+id/interactions_container"
                     android:layout_width="match_parent"

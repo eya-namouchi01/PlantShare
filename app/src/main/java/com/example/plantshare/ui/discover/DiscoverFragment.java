@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.plantshare.R;
+import com.example.plantshare.data.AuthRepository;
 import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.model.Photo;
@@ -38,8 +39,12 @@ public class DiscoverFragment extends Fragment {
     private static final String PREFS = "discover_prefs";
     private static final String PREF_DISPLAY_MODE = "display_mode";
 
+    private final AuthRepository authRepository = new AuthRepository();
     private final PhotoRepository photoRepository = new PhotoRepository();
     private final PhotoAdapter adapter = new PhotoAdapter();
+
+    /** True once the feed has been loaded, so that later resumes only refresh counters. */
+    private boolean feedLoaded;
 
     private RecyclerView recyclerView;
     private SwipeRefreshLayout swipeRefresh;
@@ -80,6 +85,14 @@ public class DiscoverFragment extends Fragment {
         loadFeed();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        // The user may have logged in or out, liked or commented on the detail screen.
+        adapter.setCurrentUserId(authRepository.getUid());
+        if (feedLoaded) refreshDisplayedPhotos();
+    }
+
     private void loadFeed() {
         swipeRefresh.setRefreshing(true);
         photoRepository.getRandomFeed(FEED_SIZE, new Callback<List<Photo>>() {
@@ -87,6 +100,7 @@ public class DiscoverFragment extends Fragment {
             public void onSuccess(List<Photo> photos) {
                 if (!isAdded()) return;
                 swipeRefresh.setRefreshing(false);
+                feedLoaded = true;
                 adapter.setPhotos(photos);
                 emptyText.setText(R.string.discover_empty);
                 emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
@@ -99,6 +113,23 @@ public class DiscoverFragment extends Fragment {
                 swipeRefresh.setRefreshing(false);
                 emptyText.setText(R.string.discover_error);
                 emptyText.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    /** Reloads the photos already shown, keeping their order (updates likes and comments). */
+    private void refreshDisplayedPhotos() {
+        photoRepository.getPhotosByIds(adapter.getPhotoIds(), new Callback<List<Photo>>() {
+            @Override
+            public void onSuccess(List<Photo> photos) {
+                if (!isAdded()) return;
+                adapter.setPhotos(photos);
+                emptyText.setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.w(TAG, "Counter refresh failed", e);
             }
         });
     }

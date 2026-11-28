@@ -11,7 +11,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.plantshare.R;
 
-/** Map tab */
+/** Map tab. */
 public class MapFragment extends Fragment {
 
     @Nullable

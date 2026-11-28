@@ -16,4 +16,5 @@
     <!-- Kept from the project template (used by the launcher icon) -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="like_red">#E53E3E</color>
 </resources>

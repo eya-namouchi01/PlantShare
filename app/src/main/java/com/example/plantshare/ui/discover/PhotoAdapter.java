@@ -35,10 +35,25 @@ public class PhotoAdapter extends RecyclerView.Adapter<PhotoAdapter.PhotoViewHol
     private int displayMode = MODE_GRID;
     @Nullable
     private OnPhotoClickListener clickListener;
+    @Nullable
+    private String currentUserId;
 
     public void setPhotos(List<Photo> newPhotos) {
         photos.clear();
         photos.addAll(newPhotos);
+        notifyDataSetChanged();
+    }
+
+    /** Ids of the displayed photos, in display order. */
+    public List<String> getPhotoIds() {
+        List<String> ids = new ArrayList<>();
+        for (Photo photo : photos) ids.add(photo.id);
+        return ids;
+    }
+
+    /** Uid of the signed-in user, used to label their own photos. */
+    public void setCurrentUserId(@Nullable String uid) {
+        currentUserId = uid;
         notifyDataSetChanged();
     }
 
@@ -77,7 +92,7 @@ public class PhotoAdapter extends RecyclerView.Adapter<PhotoAdapter.PhotoViewHol
 
     @Override
     public void onBindViewHolder(@NonNull PhotoViewHolder holder, int position) {
-        holder.bind(photos.get(position), clickListener);
+        holder.bind(photos.get(position), clickListener, currentUserId);
     }
 
     static class PhotoViewHolder extends RecyclerView.ViewHolder {
@@ -100,7 +115,7 @@ public class PhotoAdapter extends RecyclerView.Adapter<PhotoAdapter.PhotoViewHol
             commentCount = itemView.findViewById(R.id.photo_comment_count);
         }
 
-        void bind(Photo photo, @Nullable OnPhotoClickListener listener) {
+        void bind(Photo photo, @Nullable OnPhotoClickListener listener, @Nullable String currentUserId) {
             // Thumbnail: Base64 JPEG decoded by Glide off the main thread.
             if (photo.thumbnailBase64 != null && !photo.thumbnailBase64.isEmpty()) {
                 Glide.with(thumbnail)
@@ -120,8 +135,11 @@ public class PhotoAdapter extends RecyclerView.Adapter<PhotoAdapter.PhotoViewHol
             }
             if (meta != null) {
                 String date = photo.takenAt != null ? DateUtils.formatDate(photo.takenAt.toDate()) : "";
-                meta.setText(itemView.getContext().getString(R.string.photo_author_and_date,
-                        nullToEmpty(photo.authorName), date));
+                boolean isMine = currentUserId != null && currentUserId.equals(photo.authorId);
+                meta.setText(isMine
+                        ? itemView.getContext().getString(R.string.photo_by_you_and_date, date)
+                        : itemView.getContext().getString(R.string.photo_author_and_date,
+                                nullToEmpty(photo.authorName), date));
             }
             if (likeCount != null) likeCount.setText(String.valueOf(photo.likeCount));
             if (commentCount != null) commentCount.setText(String.valueOf(photo.commentCount));

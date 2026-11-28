@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.bumptech.glide.Glide;
 import com.example.plantshare.R;
+import com.example.plantshare.data.AuthRepository;
 import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.FirestoreContract;
 import com.example.plantshare.data.MediaRepository;
@@ -28,15 +29,15 @@ import com.google.android.material.appbar.MaterialToolbar;
 
 /**
  * Detail screen of one photo: full image, place, location precision, dates,
- * author and texts. Visible to everyone (anonymous visitors included).
- * Interactions and the mini-map are added to the
- * containers already present in the layout.
+ * author and texts, followed by likes, reports and comments.
+ * Visible to everyone, anonymous visitors included.
  */
 public class PhotoDetailActivity extends AppCompatActivity {
 
     public static final String EXTRA_PHOTO_ID = "photo_id";
     private static final String TAG = "PhotoDetailActivity";
 
+    private final AuthRepository authRepository = new AuthRepository();
     private final PhotoRepository photoRepository = new PhotoRepository();
     private final MediaRepository mediaRepository = new MediaRepository();
 
@@ -54,8 +55,6 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private TextView descriptionText;
     private View howToGetThereSection;
     private TextView howToGetThereText;
-    private TextView likeCountText;
-    private TextView commentCountText;
 
     private String photoId;
 
@@ -78,6 +77,12 @@ public class PhotoDetailActivity extends AppCompatActivity {
             return;
         }
         loadPhoto();
+
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.interactions_container, InteractionsFragment.newInstance(photoId))
+                    .commit();
+        }
     }
 
     private void bindViews() {
@@ -97,8 +102,6 @@ public class PhotoDetailActivity extends AppCompatActivity {
         descriptionText = findViewById(R.id.photo_description);
         howToGetThereSection = findViewById(R.id.how_to_get_there_section);
         howToGetThereText = findViewById(R.id.photo_how_to_get_there);
-        likeCountText = findViewById(R.id.photo_like_count);
-        commentCountText = findViewById(R.id.photo_comment_count);
     }
 
     private void loadPhoto() {
@@ -151,13 +154,13 @@ public class PhotoDetailActivity extends AppCompatActivity {
                 : "");
 
         String publishedOn = photo.createdAt != null ? DateUtils.formatDate(photo.createdAt.toDate()) : "";
-        authorText.setText(getString(R.string.detail_published_by, nullToEmpty(photo.authorName), publishedOn));
+        boolean isMine = photo.authorId != null && photo.authorId.equals(authRepository.getUid());
+        authorText.setText(isMine
+                ? getString(R.string.detail_published_by_you, publishedOn)
+                : getString(R.string.detail_published_by, nullToEmpty(photo.authorName), publishedOn));
 
         showOptionalSection(descriptionSection, descriptionText, photo.description);
         showOptionalSection(howToGetThereSection, howToGetThereText, photo.howToGetThere);
-
-        likeCountText.setText(String.valueOf(photo.likeCount));
-        commentCountText.setText(String.valueOf(photo.commentCount));
     }
 
     /** Loads the 1024 px image from the "media" collection. */

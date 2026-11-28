@@ -31,6 +31,11 @@
     <string name="action_go_to_login">Déjà un compte ? Se connecter</string>
     <string name="action_close">Fermer</string>
     <string name="action_back">Retour</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_report">Signaler</string>
+    <string name="action_send">Envoyer</string>
+    <string name="action_like">Aimer</string>
+    <string name="action_unlike">Ne plus aimer</string>
 
     <!-- Profile -->
     <string name="profile_anonymous_title">Mode anonyme</string>
@@ -82,6 +87,7 @@
     <string name="photo_thumbnail_description">Photo de la plante</string>
     <string name="photo_place_and_site">%1$s · %2$s</string>
     <string name="photo_author_and_date">Par %1$s · %2$s</string>
+    <string name="photo_by_you_and_date">Par vous · %1$s</string>
     <string name="photo_likes_description">Likes</string>
     <string name="photo_comments_description">Commentaires</string>
 
@@ -91,8 +97,31 @@
     <string name="detail_location_approximate">Position approximative (≈ 100 m) · %1$s</string>
     <string name="detail_taken_on">Prise le %1$s</string>
     <string name="detail_published_by">Publiée par %1$s le %2$s</string>
+    <string name="detail_published_by_you">Publiée par vous le %1$s</string>
     <string name="detail_section_description">Description</string>
     <string name="detail_section_how_to_get_there">Comment y aller</string>
+
+    <!-- Interactions -->
+    <string name="comments_title">Commentaires (%1$d)</string>
+    <string name="comments_empty">Aucun commentaire pour le moment.</string>
+    <string name="comment_hint">Ajouter un commentaire</string>
+    <string name="comment_login_required">Connectez-vous pour commenter.</string>
+    <string name="comment_just_now">à l\'instant</string>
+    <string name="comment_too_long">500 caractères maximum</string>
+    <string name="report_title">Signaler cette photo</string>
+    <string name="report_sent">Merci, votre signalement a été envoyé.</string>
+    <string name="report_already_sent">Vous avez déjà signalé cette photo.</string>
+    <string name="report_done">Signalée</string>
+    <string name="comment_author_you">Vous</string>
+
+    <!-- Order must match REPORT_REASON_CODES in InteractionsFragment -->
+    <string-array name="report_reasons">
+        <item>Contenu inapproprié</item>
+        <item>Mauvaise identification de la plante</item>
+        <item>Localisation fausse</item>
+        <item>Spam</item>
+        <item>Autre</item>
+    </string-array>
 
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
