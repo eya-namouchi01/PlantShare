@@ -153,6 +153,35 @@
     <!-- Map -->
     <string name="map_my_position">Centrer sur ma position</string>
 
+    <!-- Species identification -->
+    <string name="publish_section_species">Espèce</string>
+    <string name="publish_species_none">Aucune espèce identifiée (facultatif)</string>
+    <string name="publish_species_selected">%1$s · %2$d %%</string>
+    <string name="publish_species_selected_with_common">%1$s (%2$s) · %3$d %%</string>
+    <string name="publish_identify">Identifier avec Pl@ntNet</string>
+    <string name="publish_identify_again">Identifier à nouveau</string>
+    <string name="publish_identify_in_progress">Identification en cours…</string>
+    <string name="publish_identify_help">La photo est envoyée à Pl@ntNet, qui propose les espèces les plus probables.</string>
+    <string name="identify_dialog_title">Propositions Pl@ntNet</string>
+    <string name="identify_none">Aucune ne correspond</string>
+    <string name="identify_error">Identification impossible, réessayez plus tard</string>
+    <string name="identify_error_not_found">Aucune plante reconnue sur cette photo</string>
+    <string name="identify_error_quota">Quota Pl@ntNet du jour atteint, réessayez demain</string>
+    <string name="identify_error_no_key">Clé API Pl@ntNet manquante dans local.properties</string>
+
+    <!-- Species on the detail screen -->
+    <string name="detail_section_species">Espèce</string>
+    <string name="detail_species_family">Famille : %1$s</string>
+    <string name="detail_species_identified_by">Identifiée avec Pl@ntNet · confiance %1$d %%</string>
+    <string name="detail_gbif_loading">Chargement des informations GBIF…</string>
+    <string name="detail_gbif_error">Informations GBIF indisponibles</string>
+    <string name="detail_gbif_source">Source : GBIF (Global Biodiversity Information Facility)</string>
+    <string name="detail_gbif_french_name">Nom français : %1$s</string>
+    <string name="detail_gbif_order">Ordre : %1$s</string>
+    <string name="detail_gbif_kingdom">Règne : %1$s</string>
+    <string name="detail_gbif_occurrences">Observations en France : %1$s</string>
+    <string name="detail_gbif_open">Voir la fiche GBIF</string>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>

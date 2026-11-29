@@ -2,6 +2,7 @@ package com.example.plantshare.ui.detail;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -20,6 +21,8 @@ import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.FirestoreContract;
 import com.example.plantshare.data.MediaRepository;
 import com.example.plantshare.data.PhotoRepository;
+import com.example.plantshare.data.SpeciesRepository;
+import com.example.plantshare.model.GbifInfo;
 import com.example.plantshare.model.Media;
 import com.example.plantshare.model.Photo;
 import com.example.plantshare.util.DateUtils;
@@ -30,9 +33,14 @@ import com.google.android.material.appbar.MaterialToolbar;
 
 import org.osmdroid.views.MapView;
 
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
  * Detail screen of one photo: full image, place, location precision, dates,
- * author, texts and a mini-map, followed by likes, reports and comments.
+ * author, species (Pl@ntNet and GBIF), texts and a mini-map, followed by likes, reports and comments.
  * Visible to everyone, anonymous visitors included.
  */
 public class PhotoDetailActivity extends AppCompatActivity {
@@ -43,6 +51,7 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private final AuthRepository authRepository = new AuthRepository();
     private final PhotoRepository photoRepository = new PhotoRepository();
     private final MediaRepository mediaRepository = new MediaRepository();
+    private final SpeciesRepository speciesRepository = new SpeciesRepository();
 
     private MaterialToolbar toolbar;
     private ProgressBar progress;
@@ -58,6 +67,13 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private TextView descriptionText;
     private View howToGetThereSection;
     private TextView howToGetThereText;
+    private View speciesCard;
+    private TextView speciesScientificNameText;
+    private TextView speciesFamilyText;
+    private TextView speciesScoreText;
+    private TextView gbifStatusText;
+    private TextView gbifDetailsText;
+    private View gbifButton;
     private View miniMapCard;
     private MapView miniMap;
 
@@ -107,6 +123,13 @@ public class PhotoDetailActivity extends AppCompatActivity {
         descriptionText = findViewById(R.id.photo_description);
         howToGetThereSection = findViewById(R.id.how_to_get_there_section);
         howToGetThereText = findViewById(R.id.photo_how_to_get_there);
+        speciesCard = findViewById(R.id.species_card);
+        speciesScientificNameText = findViewById(R.id.species_scientific_name);
+        speciesFamilyText = findViewById(R.id.species_family);
+        speciesScoreText = findViewById(R.id.species_score);
+        gbifStatusText = findViewById(R.id.gbif_status);
+        gbifDetailsText = findViewById(R.id.gbif_details);
+        gbifButton = findViewById(R.id.gbif_button);
         miniMapCard = findViewById(R.id.mini_map_card);
         miniMap = findViewById(R.id.mini_map);
     }
@@ -166,6 +189,7 @@ public class PhotoDetailActivity extends AppCompatActivity {
                 ? getString(R.string.detail_published_by_you, publishedOn)
                 : getString(R.string.detail_published_by, nullToEmpty(photo.authorName), publishedOn));
 
+        showSpecies(photo);
         showOptionalSection(descriptionSection, descriptionText, photo.description);
         showOptionalSection(howToGetThereSection, howToGetThereText, photo.howToGetThere);
         showMiniMap(photo);
@@ -193,6 +217,83 @@ public class PhotoDetailActivity extends AppCompatActivity {
         MapUtils.addApproximateArea(miniMap, photo);
         MapUtils.addPhotoMarker(miniMap, photo);
         miniMapCard.setVisibility(View.VISIBLE);
+    }
+
+    /** Species chosen at publication time; hidden when the author did not identify the plant. */
+    private void showSpecies(Photo photo) {
+        if (!photo.hasSpecies()) {
+            speciesCard.setVisibility(View.GONE);
+            return;
+        }
+        speciesCard.setVisibility(View.VISIBLE);
+        speciesScientificNameText.setText(photo.speciesScientificName);
+
+        if (TextUtils.isEmpty(photo.family)) {
+            speciesFamilyText.setVisibility(View.GONE);
+        } else {
+            speciesFamilyText.setVisibility(View.VISIBLE);
+            speciesFamilyText.setText(getString(R.string.detail_species_family, photo.family));
+        }
+
+        int percent = (int) Math.round(photo.identificationScore * 100);
+        speciesScoreText.setText(getString(R.string.detail_species_identified_by, percent));
+
+        if (photo.gbifKey <= 0) {
+            gbifStatusText.setVisibility(View.GONE);
+            return;
+        }
+        long key = photo.gbifKey;
+        gbifButton.setOnClickListener(v -> startActivity(
+                new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gbif.org/species/" + key))));
+        gbifButton.setVisibility(View.VISIBLE);
+        loadGbifInfo(key);
+    }
+
+    private void loadGbifInfo(long speciesKey) {
+        gbifStatusText.setVisibility(View.VISIBLE);
+        gbifStatusText.setText(R.string.detail_gbif_loading);
+        gbifDetailsText.setVisibility(View.GONE);
+
+        speciesRepository.getGbifInfo(speciesKey, new Callback<GbifInfo>() {
+            @Override
+            public void onSuccess(GbifInfo info) {
+                if (isFinishing() || isDestroyed()) return;
+                String details = formatGbifInfo(info);
+                if (TextUtils.isEmpty(details)) {
+                    gbifStatusText.setText(R.string.detail_gbif_error);
+                    return;
+                }
+                gbifStatusText.setText(R.string.detail_gbif_source);
+                gbifDetailsText.setText(details);
+                gbifDetailsText.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                Log.w(TAG, "GBIF loading failed", e);
+                gbifStatusText.setText(R.string.detail_gbif_error);
+            }
+        });
+    }
+
+    /** One line per available GBIF field. */
+    private String formatGbifInfo(GbifInfo info) {
+        List<String> lines = new ArrayList<>();
+        if (!TextUtils.isEmpty(info.frenchName)) {
+            lines.add(getString(R.string.detail_gbif_french_name, info.frenchName));
+        }
+        if (!TextUtils.isEmpty(info.order)) {
+            lines.add(getString(R.string.detail_gbif_order, info.order));
+        }
+        if (!TextUtils.isEmpty(info.kingdom)) {
+            lines.add(getString(R.string.detail_gbif_kingdom, info.kingdom));
+        }
+        if (info.occurrencesInFrance >= 0) {
+            lines.add(getString(R.string.detail_gbif_occurrences,
+                    NumberFormat.getIntegerInstance(Locale.FRANCE).format(info.occurrencesInFrance)));
+        }
+        return TextUtils.join("\n", lines);
     }
 
     /** Loads the 1024 px image from the "media" collection. */

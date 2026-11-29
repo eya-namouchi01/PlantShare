@@ -21,6 +21,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -31,7 +32,9 @@ import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.FirestoreContract;
 import com.example.plantshare.data.MediaRepository;
 import com.example.plantshare.data.PhotoRepository;
+import com.example.plantshare.data.SpeciesRepository;
 import com.example.plantshare.model.Photo;
+import com.example.plantshare.model.SpeciesSuggestion;
 import com.example.plantshare.ui.auth.LoginActivity;
 import com.example.plantshare.ui.detail.PhotoDetailActivity;
 import com.example.plantshare.util.DateUtils;
@@ -43,6 +46,7 @@ import com.google.android.gms.location.Priority;
 import com.google.android.gms.tasks.CancellationTokenSource;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -98,6 +102,11 @@ public class PublishActivity extends AppCompatActivity {
     private Double latitude;
     private Double longitude;
     private final Calendar takenAt = Calendar.getInstance();
+    private final SpeciesRepository speciesRepository = new SpeciesRepository();
+    private TextView speciesText;
+    private MaterialButton identifyButton;
+    @Nullable
+    private SpeciesSuggestion selectedSpecies;
 
     // ------------------------------------------------------------ launchers
 
@@ -188,6 +197,9 @@ public class PublishActivity extends AppCompatActivity {
         findViewById(R.id.location_button).setOnClickListener(v -> requestLocation());
         dateButton.setOnClickListener(v -> showDatePicker());
         publishButton.setOnClickListener(v -> attemptPublish());
+        speciesText = findViewById(R.id.species_text);
+        identifyButton = findViewById(R.id.identify_button);
+        identifyButton.setOnClickListener(v -> identifySpecies());
     }
 
     // ---------------------------------------------------------------- photo
@@ -209,6 +221,7 @@ public class PublishActivity extends AppCompatActivity {
         previewImage.setImageURI(uri);
         previewImage.setVisibility(View.VISIBLE);
         previewEmpty.setVisibility(View.GONE);
+        setSelectedSpecies(null);
     }
 
     // ------------------------------------------------------------- location
@@ -353,6 +366,98 @@ public class PublishActivity extends AppCompatActivity {
         dateButton.setText(getString(R.string.publish_taken_on, DateUtils.formatDate(takenAt.getTime())));
     }
 
+    // ------------------------------------------------------------- species
+
+    private void identifySpecies() {
+        if (selectedImageUri == null) {
+            Toast.makeText(this, R.string.publish_error_no_image, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!speciesRepository.isPlantNetConfigured()) {
+            Toast.makeText(this, R.string.identify_error_no_key, Toast.LENGTH_LONG).show();
+            return;
+        }
+        setIdentifying(true);
+        Uri imageUri = selectedImageUri;
+
+        // Image decoding and compression run off the main thread.
+        executor.execute(() -> {
+            try {
+                Bitmap bitmap = ImageUtils.loadScaledBitmap(getContentResolver(), imageUri, ImageUtils.FULL_MAX_SIZE_PX);
+                byte[] jpeg = ImageUtils.compressJpeg(bitmap, ImageUtils.FULL_MAX_BYTES);
+                runOnUiThread(() -> speciesRepository.identify(jpeg, new Callback<List<SpeciesSuggestion>>() {
+                    @Override
+                    public void onSuccess(List<SpeciesSuggestion> suggestions) {
+                        if (isFinishing()) return;
+                        setIdentifying(false);
+                        showSuggestions(suggestions);
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        if (isFinishing()) return;
+                        onIdentifyError(e);
+                    }
+                }));
+            } catch (Exception e) {
+                runOnUiThread(() -> onIdentifyError(e));
+            }
+        });
+    }
+
+    private void showSuggestions(List<SpeciesSuggestion> suggestions) {
+        String[] labels = new String[suggestions.size()];
+        for (int i = 0; i < suggestions.size(); i++) {
+            labels[i] = labelOf(suggestions.get(i));
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.identify_dialog_title)
+                .setItems(labels, (dialog, which) -> setSelectedSpecies(suggestions.get(which)))
+                .setNegativeButton(R.string.identify_none, (dialog, which) -> setSelectedSpecies(null))
+                .show();
+    }
+
+    private void setSelectedSpecies(@Nullable SpeciesSuggestion species) {
+        selectedSpecies = species;
+        if (species == null) {
+            speciesText.setText(R.string.publish_species_none);
+            identifyButton.setText(R.string.publish_identify);
+        } else {
+            speciesText.setText(labelOf(species));
+            identifyButton.setText(R.string.publish_identify_again);
+        }
+    }
+
+    private String labelOf(SpeciesSuggestion species) {
+        int percent = (int) Math.round(species.score * 100);
+        return TextUtils.isEmpty(species.commonName)
+                ? getString(R.string.publish_species_selected, species.scientificName, percent)
+                : getString(R.string.publish_species_selected_with_common,
+                species.commonName, species.scientificName, percent);
+    }
+
+    private void onIdentifyError(Exception e) {
+        Log.e(TAG, "Identification failed", e);
+        setIdentifying(false);
+        int message = R.string.identify_error;
+        if (e instanceof SpeciesRepository.NoSpeciesFoundException) {
+            message = R.string.identify_error_not_found;
+        } else if (e instanceof SpeciesRepository.QuotaExceededException) {
+            message = R.string.identify_error_quota;
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private void setIdentifying(boolean identifying) {
+        identifyButton.setEnabled(!identifying);
+        if (identifying) {
+            identifyButton.setText(R.string.publish_identify_in_progress);
+        } else {
+            identifyButton.setText(selectedSpecies == null
+                    ? R.string.publish_identify : R.string.publish_identify_again);
+        }
+    }
+
     // -------------------------------------------------------------- publish
 
     private void attemptPublish() {
@@ -428,6 +533,13 @@ public class PublishActivity extends AppCompatActivity {
         photo.latitude = precise ? latitude : LocationUtils.roundForPrivacy(latitude);
         photo.longitude = precise ? longitude : LocationUtils.roundForPrivacy(longitude);
         photo.takenAt = new Timestamp(takenAt.getTime());
+        if (selectedSpecies != null) {
+            photo.speciesScientificName = selectedSpecies.scientificName;
+            photo.speciesCommonName = selectedSpecies.commonName;
+            photo.family = selectedSpecies.family;
+            photo.identificationScore = selectedSpecies.score;
+            photo.gbifKey = selectedSpecies.gbifKey;
+        }
 
         photoRepository.createPhoto(photo, new Callback<String>() {
             @Override
