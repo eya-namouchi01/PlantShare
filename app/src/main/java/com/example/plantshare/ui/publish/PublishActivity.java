@@ -53,6 +53,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.Timestamp;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -107,6 +108,9 @@ public class PublishActivity extends AppCompatActivity {
     private MaterialButton identifyButton;
     @Nullable
     private SpeciesSuggestion selectedSpecies;
+    private static final String TAG_VOICE_NOTE = "voice_note";
+    @Nullable private String voiceNoteId;
+    private long voiceNoteDurationSec;
 
     // ------------------------------------------------------------ launchers
 
@@ -147,6 +151,11 @@ public class PublishActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_publish);
         bindViews();
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.voice_note_container, new VoiceNoteFragment(), TAG_VOICE_NOTE)
+                    .commit();
+        }
 
         if (savedInstanceState != null) {
             cameraOutputUri = savedInstanceState.getParcelable(STATE_CAMERA_URI);
@@ -460,8 +469,18 @@ public class PublishActivity extends AppCompatActivity {
 
     // -------------------------------------------------------------- publish
 
+    private VoiceNoteFragment voiceNoteFragment() {
+        return (VoiceNoteFragment) getSupportFragmentManager().findFragmentByTag(TAG_VOICE_NOTE);
+    }
+
     private void attemptPublish() {
         placeLayout.setError(null);
+
+        VoiceNoteFragment voiceNote = voiceNoteFragment();
+        if (voiceNote != null && voiceNote.isRecording()) {
+            Toast.makeText(this, R.string.publish_error_recording, Toast.LENGTH_LONG).show();
+            return;
+        }
 
         if (selectedImageUri == null) {
             Toast.makeText(this, R.string.publish_error_no_image, Toast.LENGTH_LONG).show();
@@ -505,7 +524,7 @@ public class PublishActivity extends AppCompatActivity {
                 new Callback<String>() {
                     @Override
                     public void onSuccess(String imageId) {
-                        createPhoto(imageId, thumbBase64, placeName);
+                        saveVoiceNoteThenPhoto(imageId, thumbBase64, placeName);
                     }
 
                     @Override
@@ -513,6 +532,43 @@ public class PublishActivity extends AppCompatActivity {
                         onPublishError(e);
                     }
                 });
+    }
+
+    /** Uploads the optional voice note to "media", then creates the photo document. */
+    private void saveVoiceNoteThenPhoto(String imageId, String thumbBase64, String placeName) {
+        VoiceNoteFragment voiceNote = voiceNoteFragment();
+        File file = voiceNote != null ? voiceNote.getRecordedFile() : null;
+        if (file == null) {
+            voiceNoteId = null;
+            voiceNoteDurationSec = 0;
+            createPhoto(imageId, thumbBase64, placeName);
+            return;
+        }
+        long durationSec = voiceNote.getDurationSec();
+
+        executor.execute(() -> {
+            try {
+                byte[] audio = Files.readAllBytes(file.toPath());
+                String audioBase64 = ImageUtils.toBase64(audio);
+                runOnUiThread(() -> mediaRepository.saveMedia(FirestoreContract.MEDIA_AUDIO, audioBase64,
+                        audio.length, durationSec, new Callback<String>() {
+                            @Override
+                            public void onSuccess(String audioId) {
+                                voiceNoteId = audioId;
+                                voiceNoteDurationSec = durationSec;
+                                createPhoto(imageId, thumbBase64, placeName);
+                            }
+
+                            @Override
+                            public void onError(Exception e) {
+                                onPublishError(e);
+                            }
+                        }));
+            } catch (Exception e) {
+                Log.e(TAG, "Voice note reading failed", e);
+                runOnUiThread(() -> onPublishError(e));
+            }
+        });
     }
 
     private void createPhoto(String imageId, String thumbBase64, String placeName) {
@@ -539,6 +595,8 @@ public class PublishActivity extends AppCompatActivity {
             photo.family = selectedSpecies.family;
             photo.identificationScore = selectedSpecies.score;
             photo.gbifKey = selectedSpecies.gbifKey;
+            photo.audioId = voiceNoteId;
+            photo.audioDurationSec = voiceNoteDurationSec;
         }
 
         photoRepository.createPhoto(photo, new Callback<String>() {

@@ -10,6 +10,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,10 +30,16 @@ import com.example.plantshare.util.DateUtils;
 import com.example.plantshare.util.ImageUtils;
 import com.example.plantshare.util.LocationUtils;
 import com.example.plantshare.util.MapUtils;
+import com.example.plantshare.util.VoicePlayer;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import org.osmdroid.views.MapView;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +47,7 @@ import java.util.Locale;
 
 /**
  * Detail screen of one photo: full image, place, location precision, dates,
- * author, species (Pl@ntNet and GBIF), texts and a mini-map, followed by likes, reports and comments.
+ * author, species (Pl@ntNet and GBIF), voice note, texts and a mini-map, followed by likes, reports and comments.
  * Visible to everyone, anonymous visitors included.
  */
 public class PhotoDetailActivity extends AppCompatActivity {
@@ -74,10 +81,20 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private TextView gbifStatusText;
     private TextView gbifDetailsText;
     private View gbifButton;
+    private View voiceCard;
+    private MaterialButton voicePlayButton;
+    private LinearProgressIndicator voiceProgress;
+    private TextView voiceDurationText;
     private View miniMapCard;
     private MapView miniMap;
 
     private String photoId;
+
+    private VoicePlayer voicePlayer;
+    @Nullable private String audioId;
+    private long audioDurationSec;
+    @Nullable private File voiceFile;
+    private boolean voiceLoading;
 
     /** Opens the detail screen of the given photo. */
     public static void start(Context context, String photoId) {
@@ -130,6 +147,27 @@ public class PhotoDetailActivity extends AppCompatActivity {
         gbifStatusText = findViewById(R.id.gbif_status);
         gbifDetailsText = findViewById(R.id.gbif_details);
         gbifButton = findViewById(R.id.gbif_button);
+        voiceCard = findViewById(R.id.voice_card);
+        voicePlayButton = findViewById(R.id.voice_play_button);
+        voiceProgress = findViewById(R.id.voice_progress);
+        voiceDurationText = findViewById(R.id.voice_duration);
+        voicePlayButton.setOnClickListener(v -> onVoiceClicked());
+        voicePlayer = new VoicePlayer(new VoicePlayer.Listener() {
+            @Override
+            public void onPlayingChanged(boolean playing) {
+                voicePlayButton.setIconResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+                voicePlayButton.setContentDescription(getString(playing ? R.string.voice_pause : R.string.voice_play));
+            }
+
+            @Override
+            public void onProgress(int positionMs, int durationMs) {
+                if (durationMs <= 0) return;
+                voiceProgress.setProgress((int) (positionMs * 1000L / durationMs));
+                voiceDurationText.setText(getString(R.string.detail_voice_position,
+                        VoicePlayer.formatDuration(positionMs / 1000),
+                        VoicePlayer.formatDuration(Math.round(durationMs / 1000.0))));
+            }
+        });
         miniMapCard = findViewById(R.id.mini_map_card);
         miniMap = findViewById(R.id.mini_map);
     }
@@ -190,6 +228,7 @@ public class PhotoDetailActivity extends AppCompatActivity {
                 : getString(R.string.detail_published_by, nullToEmpty(photo.authorName), publishedOn));
 
         showSpecies(photo);
+        showVoiceNote(photo);
         showOptionalSection(descriptionSection, descriptionText, photo.description);
         showOptionalSection(howToGetThereSection, howToGetThereText, photo.howToGetThere);
         showMiniMap(photo);
@@ -205,6 +244,81 @@ public class PhotoDetailActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         miniMap.onPause();
+        voicePlayer.pause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (voicePlayer != null) voicePlayer.release();
+    }
+
+    // ---------------------------------------------------------- voice note
+
+    private void showVoiceNote(Photo photo) {
+        if (!photo.hasVoiceNote()) {
+            voiceCard.setVisibility(View.GONE);
+            return;
+        }
+        audioId = photo.audioId;
+        audioDurationSec = photo.audioDurationSec;
+        voiceDurationText.setText(VoicePlayer.formatDuration(audioDurationSec));
+        voiceProgress.setProgress(0);
+        voiceCard.setVisibility(View.VISIBLE);
+    }
+
+    /** The audio is downloaded on the first tap, then played from a cache file. */
+    private void onVoiceClicked() {
+        if (voiceFile != null) {
+            voicePlayer.toggle(voiceFile);
+            return;
+        }
+        if (voiceLoading || TextUtils.isEmpty(audioId)) return;
+        voiceLoading = true;
+        voicePlayButton.setEnabled(false);
+        voiceDurationText.setText(R.string.detail_voice_loading);
+
+        String requestedId = audioId;
+        mediaRepository.getMedia(requestedId, new Callback<Media>() {
+            @Override
+            public void onSuccess(Media media) {
+                if (isFinishing() || isDestroyed()) return;
+                voiceLoading = false;
+                voicePlayButton.setEnabled(true);
+                voiceDurationText.setText(VoicePlayer.formatDuration(audioDurationSec));
+                try {
+                    voiceFile = writeVoiceFile(requestedId, media.dataBase64);
+                    voicePlayer.toggle(voiceFile);
+                } catch (Exception e) {
+                    onVoiceError(e);
+                }
+            }
+
+            @Override
+            public void onError(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                voiceLoading = false;
+                voicePlayButton.setEnabled(true);
+                voiceDurationText.setText(VoicePlayer.formatDuration(audioDurationSec));
+                onVoiceError(e);
+            }
+        });
+    }
+
+    private File writeVoiceFile(String mediaId, @Nullable String base64) throws IOException {
+        if (TextUtils.isEmpty(base64)) throw new IOException("Empty audio media " + mediaId);
+        File directory = new File(getCacheDir(), "voice");
+        if (!directory.exists() && !directory.mkdirs()) throw new IOException("Cannot create " + directory);
+        File file = new File(directory, mediaId + ".m4a");
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(ImageUtils.fromBase64(base64));
+        }
+        return file;
+    }
+
+    private void onVoiceError(Exception e) {
+        Log.e(TAG, "Voice note loading failed", e);
+        Toast.makeText(this, R.string.detail_voice_error, Toast.LENGTH_SHORT).show();
     }
 
     /** Static map centred on the photo, with its pin and, if approximate, its area. */

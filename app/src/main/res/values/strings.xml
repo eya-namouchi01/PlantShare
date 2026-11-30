@@ -182,6 +182,27 @@
     <string name="detail_gbif_occurrences">Observations en France : %1$s</string>
     <string name="detail_gbif_open">Voir la fiche GBIF</string>
 
+    <!-- Voice note -->
+    <string name="publish_section_voice">Note vocale</string>
+    <string name="voice_none">Aucune note vocale (facultatif)</string>
+    <string name="voice_record">Enregistrer</string>
+    <string name="voice_record_again">Réenregistrer</string>
+    <string name="voice_stop">Arrêter</string>
+    <string name="voice_play">Écouter</string>
+    <string name="voice_pause">Pause</string>
+    <string name="voice_delete">Supprimer la note vocale</string>
+    <string name="voice_recording">Enregistrement… %1$s / %2$s</string>
+    <string name="voice_recorded">Note vocale enregistrée · %1$s</string>
+    <string name="voice_help">60 secondes maximum.</string>
+    <string name="voice_too_short">Enregistrement trop court</string>
+    <string name="voice_error">Impossible d\'utiliser le micro</string>
+    <string name="voice_permission_denied">Autorisation du micro refusée</string>
+    <string name="publish_error_recording">Arrêtez l\'enregistrement avant de publier</string>
+    <string name="detail_section_voice">Note vocale de l\'auteur</string>
+    <string name="detail_voice_position">%1$s / %2$s</string>
+    <string name="detail_voice_loading">Chargement…</string>
+    <string name="detail_voice_error">Impossible de lire la note vocale</string>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>
