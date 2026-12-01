@@ -203,6 +203,21 @@
     <string name="detail_voice_loading">Chargement…</string>
     <string name="detail_voice_error">Impossible de lire la note vocale</string>
 
+    <!-- Follows and notifications -->
+    <string name="follow_author">Suivre l\'auteur</string>
+    <string name="following_author">Auteur suivi</string>
+    <string name="follow_place">Suivre ce lieu</string>
+    <string name="following_place">Lieu suivi</string>
+    <string name="follow_author_done">Vous serez notifié des nouvelles photos de cet auteur</string>
+    <string name="follow_place_done">Vous serez notifié des nouvelles photos de ce lieu</string>
+    <string name="unfollow_done">Abonnement supprimé</string>
+    <string name="follow_login_required">Connectez-vous pour suivre un auteur ou un lieu.</string>
+    <string name="notification_channel_name">Nouvelles photos</string>
+    <string name="notification_channel_description">Photos publiées par les auteurs et dans les lieux que vous suivez</string>
+    <string name="notification_new_photo_author">Nouvelle photo de %1$s</string>
+    <string name="notification_new_photo_place">Nouvelle photo à %1$s</string>
+    <string name="notification_new_photo_text">Publiée à %1$s</string>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>

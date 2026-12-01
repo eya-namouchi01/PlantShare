@@ -179,6 +179,36 @@
 
                 </LinearLayout>
 
+                <!-- Follow the author or the place to be notified of new photos -->
+                <LinearLayout
+                    android:id="@+id/follow_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/follow_author_button"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:text="@string/follow_author"
+                        app:icon="@drawable/ic_bell" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/follow_place_button"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:text="@string/follow_place"
+                        app:icon="@drawable/ic_bell" />
+
+                </LinearLayout>
+
                 <!-- Species identified with Pl@ntNet, completed with GBIF data -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/species_card"

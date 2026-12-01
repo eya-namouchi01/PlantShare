@@ -20,12 +20,14 @@ import com.example.plantshare.R;
 import com.example.plantshare.data.AuthRepository;
 import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.FirestoreContract;
+import com.example.plantshare.data.FollowRepository;
 import com.example.plantshare.data.MediaRepository;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.data.SpeciesRepository;
 import com.example.plantshare.model.GbifInfo;
 import com.example.plantshare.model.Media;
 import com.example.plantshare.model.Photo;
+import com.example.plantshare.ui.auth.LoginActivity;
 import com.example.plantshare.util.DateUtils;
 import com.example.plantshare.util.ImageUtils;
 import com.example.plantshare.util.LocationUtils;
@@ -47,7 +49,7 @@ import java.util.Locale;
 
 /**
  * Detail screen of one photo: full image, place, location precision, dates,
- * author, species (Pl@ntNet and GBIF), voice note, texts and a mini-map, followed by likes, reports and comments.
+ * author (with follow buttons), species (Pl@ntNet and GBIF), voice note, texts and a mini-map, followed by likes, reports and comments.
  * Visible to everyone, anonymous visitors included.
  */
 public class PhotoDetailActivity extends AppCompatActivity {
@@ -59,6 +61,7 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private final PhotoRepository photoRepository = new PhotoRepository();
     private final MediaRepository mediaRepository = new MediaRepository();
     private final SpeciesRepository speciesRepository = new SpeciesRepository();
+    private final FollowRepository followRepository = new FollowRepository();
 
     private MaterialToolbar toolbar;
     private ProgressBar progress;
@@ -74,6 +77,8 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private TextView descriptionText;
     private View howToGetThereSection;
     private TextView howToGetThereText;
+    private MaterialButton followAuthorButton;
+    private MaterialButton followPlaceButton;
     private View speciesCard;
     private TextView speciesScientificNameText;
     private TextView speciesFamilyText;
@@ -89,6 +94,10 @@ public class PhotoDetailActivity extends AppCompatActivity {
     private MapView miniMap;
 
     private String photoId;
+
+    @Nullable private Photo currentPhoto;
+    private boolean followingAuthor;
+    private boolean followingPlace;
 
     private VoicePlayer voicePlayer;
     @Nullable private String audioId;
@@ -140,6 +149,10 @@ public class PhotoDetailActivity extends AppCompatActivity {
         descriptionText = findViewById(R.id.photo_description);
         howToGetThereSection = findViewById(R.id.how_to_get_there_section);
         howToGetThereText = findViewById(R.id.photo_how_to_get_there);
+        followAuthorButton = findViewById(R.id.follow_author_button);
+        followPlaceButton = findViewById(R.id.follow_place_button);
+        followAuthorButton.setOnClickListener(v -> toggleFollowAuthor());
+        followPlaceButton.setOnClickListener(v -> toggleFollowPlace());
         speciesCard = findViewById(R.id.species_card);
         speciesScientificNameText = findViewById(R.id.species_scientific_name);
         speciesFamilyText = findViewById(R.id.species_family);
@@ -227,6 +240,8 @@ public class PhotoDetailActivity extends AppCompatActivity {
                 ? getString(R.string.detail_published_by_you, publishedOn)
                 : getString(R.string.detail_published_by, nullToEmpty(photo.authorName), publishedOn));
 
+        currentPhoto = photo;
+        refreshFollowState();
         showSpecies(photo);
         showVoiceNote(photo);
         showOptionalSection(descriptionSection, descriptionText, photo.description);
@@ -238,6 +253,8 @@ public class PhotoDetailActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         miniMap.onResume();
+        // The user may come back from the login screen.
+        if (currentPhoto != null) refreshFollowState();
     }
 
     @Override
@@ -251,6 +268,129 @@ public class PhotoDetailActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         if (voicePlayer != null) voicePlayer.release();
+    }
+
+    // -------------------------------------------------------------- follows
+
+    private boolean isMine(Photo photo) {
+        return photo.authorId != null && photo.authorId.equals(authRepository.getUid());
+    }
+
+    private String placeKeyOf(Photo photo) {
+        return FollowRepository.placeKey(photo.site, photo.placeName);
+    }
+
+    /** Reads whether the author and the place are followed and updates both buttons. */
+    private void refreshFollowState() {
+        Photo photo = currentPhoto;
+        if (photo == null) return;
+        followAuthorButton.setVisibility(isMine(photo) ? View.GONE : View.VISIBLE);
+        followingAuthor = false;
+        followingPlace = false;
+        updateFollowButtons();
+        if (!authRepository.isRegistered()) return;
+
+        if (!isMine(photo) && photo.authorId != null) {
+            followRepository.isFollowing(FirestoreContract.FOLLOW_AUTHOR, photo.authorId, new Callback<Boolean>() {
+                @Override
+                public void onSuccess(Boolean following) {
+                    followingAuthor = following;
+                    updateFollowButtons();
+                }
+
+                @Override
+                public void onError(Exception e) {
+                    Log.w(TAG, "Follow state loading failed", e);
+                }
+            });
+        }
+        followRepository.isFollowing(FirestoreContract.FOLLOW_PLACE, placeKeyOf(photo), new Callback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean following) {
+                followingPlace = following;
+                updateFollowButtons();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.w(TAG, "Follow state loading failed", e);
+            }
+        });
+    }
+
+    private void updateFollowButtons() {
+        followAuthorButton.setText(followingAuthor ? R.string.following_author : R.string.follow_author);
+        followAuthorButton.setIconResource(followingAuthor ? R.drawable.ic_check : R.drawable.ic_bell);
+        followPlaceButton.setText(followingPlace ? R.string.following_place : R.string.follow_place);
+        followPlaceButton.setIconResource(followingPlace ? R.drawable.ic_check : R.drawable.ic_bell);
+    }
+
+    /** Anonymous visitors are sent to the login screen. */
+    private boolean requireAccount() {
+        if (authRepository.isRegistered()) return true;
+        Toast.makeText(this, R.string.follow_login_required, Toast.LENGTH_LONG).show();
+        startActivity(new Intent(this, LoginActivity.class));
+        return false;
+    }
+
+    private void toggleFollowAuthor() {
+        Photo photo = currentPhoto;
+        if (photo == null || photo.authorId == null || !requireAccount()) return;
+        boolean follow = !followingAuthor;
+        followAuthorButton.setEnabled(false);
+        Callback<Void> callback = new Callback<Void>() {
+            @Override
+            public void onSuccess(Void unused) {
+                followAuthorButton.setEnabled(true);
+                followingAuthor = follow;
+                updateFollowButtons();
+                Toast.makeText(PhotoDetailActivity.this,
+                        follow ? R.string.follow_author_done : R.string.unfollow_done, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.e(TAG, "Follow author failed", e);
+                followAuthorButton.setEnabled(true);
+                Toast.makeText(PhotoDetailActivity.this, R.string.error_generic, Toast.LENGTH_SHORT).show();
+            }
+        };
+        if (follow) {
+            followRepository.follow(FirestoreContract.FOLLOW_AUTHOR, photo.authorId,
+                    nullToEmpty(photo.authorName), callback);
+        } else {
+            followRepository.unfollow(FirestoreContract.FOLLOW_AUTHOR, photo.authorId, callback);
+        }
+    }
+
+    private void toggleFollowPlace() {
+        Photo photo = currentPhoto;
+        if (photo == null || !requireAccount()) return;
+        boolean follow = !followingPlace;
+        followPlaceButton.setEnabled(false);
+        Callback<Void> callback = new Callback<Void>() {
+            @Override
+            public void onSuccess(Void unused) {
+                followPlaceButton.setEnabled(true);
+                followingPlace = follow;
+                updateFollowButtons();
+                Toast.makeText(PhotoDetailActivity.this,
+                        follow ? R.string.follow_place_done : R.string.unfollow_done, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.e(TAG, "Follow place failed", e);
+                followPlaceButton.setEnabled(true);
+                Toast.makeText(PhotoDetailActivity.this, R.string.error_generic, Toast.LENGTH_SHORT).show();
+            }
+        };
+        if (follow) {
+            followRepository.follow(FirestoreContract.FOLLOW_PLACE, placeKeyOf(photo),
+                    nullToEmpty(photo.placeName), callback);
+        } else {
+            followRepository.unfollow(FirestoreContract.FOLLOW_PLACE, placeKeyOf(photo), callback);
+        }
     }
 
     // ---------------------------------------------------------- voice note
