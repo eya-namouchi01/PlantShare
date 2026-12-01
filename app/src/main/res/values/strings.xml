@@ -224,6 +224,15 @@
     <string name="notifications_empty">Aucune notification récente.\nSuivez un auteur ou un lieu depuis le détail d\'une photo.</string>
     <string name="notifications_error">Impossible de charger les notifications.</string>
 
+    <!-- RDF export -->
+    <string name="export_rdf_title">Exporter mes observations (RDF)</string>
+    <string name="export_rdf_help">Fichier Turtle basé sur les ontologies SOSA (observations) et GeoSPARQL (localisation).</string>
+    <string name="export_rdf_subject">Observations PlantShare (RDF Turtle)</string>
+    <string name="export_rdf_save">Enregistrer sur l\'appareil</string>
+    <string name="export_rdf_share">Partager (Drive, e-mail…)</string>
+    <string name="export_rdf_saved">Fichier RDF enregistré</string>
+    <string name="export_rdf_empty">Vous n\'avez encore publié aucune photo.</string>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>

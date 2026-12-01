@@ -7,6 +7,8 @@
 
     <color name="neutral_0">#FFFFFF</color>
     <color name="neutral_50">#F8FAF7</color>
+    <color name="neutral_100">#F1F4F0</color>
+    <color name="neutral_150">#E9EEE7</color>
     <color name="neutral_200">#E2E8E0</color>
     <color name="neutral_600">#5B6560</color>
     <color name="neutral_900">#1B1F1C</color>

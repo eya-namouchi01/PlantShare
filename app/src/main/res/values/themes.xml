@@ -17,6 +17,14 @@
         <item name="colorOutline">@color/neutral_200</item>
         <item name="colorError">@color/error_600</item>
 
+        <!-- Neutral surfaces for bars, cards and tonal buttons (instead of the default purple tint) -->
+        <item name="colorSurfaceContainerLowest">@color/neutral_0</item>
+        <item name="colorSurfaceContainerLow">@color/neutral_50</item>
+        <item name="colorSurfaceContainer">@color/neutral_50</item>
+        <item name="colorSurfaceContainerHigh">@color/neutral_100</item>
+        <item name="colorSurfaceContainerHighest">@color/neutral_150</item>
+        <item name="colorSurfaceVariant">@color/neutral_150</item>
+
         <!-- Dark status-bar icons on the light background -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>

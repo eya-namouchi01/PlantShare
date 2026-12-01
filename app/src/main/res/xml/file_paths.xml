@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Folders the FileProvider may share with the camera app -->
+<!-- Folders the FileProvider may share with other apps -->
 <paths>
+    <!-- Photos taken with the camera app -->
     <cache-path
         name="camera"
         path="camera/" />
+    <!-- RDF exports sent through the share sheet -->
+    <cache-path
+        name="exports"
+        path="exports/" />
 </paths>

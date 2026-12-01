@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// Security rules of the PlantShare Firestore database.
+// Every visitor has a Firebase session: anonymous visitors can read, like and report;
+// publishing, commenting and following require a registered (email/password) account.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isRegistered() {
+      return isSignedIn()
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Only the listed fields change, each by -1, 0 or +1.
+    function onlyCountersChange() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['likeCount', 'commentCount', 'reportCount', 'abuseReportCount'])
+          && stepOk('likeCount') && stepOk('commentCount')
+          && stepOk('reportCount') && stepOk('abuseReportCount');
+    }
+
+    function stepOk(field) {
+      return request.resource.data.get(field, 0) - resource.data.get(field, 0) in [-1, 0, 1];
+    }
+
+    // ---------------------------------------------------------------- users
+    // Contains the e-mail address: private to its owner.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /follows/{followId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isRegistered()
+            && followId == request.resource.data.type + '_' + request.resource.data.targetId;
+      }
+
+      match /notifications/{notificationId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // --------------------------------------------------------------- photos
+    match /photos/{photoId} {
+      allow read: if isSignedIn();
+
+      allow create: if isRegistered()
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.likeCount == 0
+          && request.resource.data.commentCount == 0
+          && request.resource.data.reportCount == 0
+          && request.resource.data.abuseReportCount == 0;
+
+      // Likes, comments and reports update the counters of any photo.
+      allow update: if isSignedIn() && onlyCountersChange();
+
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+
+      // Document id = uid of the visitor who liked the photo.
+      match /likes/{likerId} {
+        allow read: if isSignedIn();
+        allow create, delete: if isOwner(likerId);
+      }
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isRegistered()
+            && request.resource.data.authorId == request.auth.uid
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 500;
+        allow update, delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      }
+    }
+
+    // ---------------------------------------------------------------- media
+    // Full images and voice notes stored as Base64.
+    match /media/{mediaId} {
+      allow read: if isSignedIn();
+      allow create: if isRegistered() && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------- reports
+    // Document id = {photoId}_{reporterUid}: one report per visitor and photo.
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && reportId.matches('.+_' + request.auth.uid);
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow create: if isSignedIn()
+          && request.resource.data.reporterId == request.auth.uid
+          && reportId == request.resource.data.photoId + '_' + request.auth.uid;
+    }
+  }
+}
