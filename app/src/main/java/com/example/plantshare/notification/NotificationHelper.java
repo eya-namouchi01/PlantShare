@@ -45,6 +45,19 @@ public final class NotificationHelper {
         return NotificationManagerCompat.from(context).areNotificationsEnabled();
     }
 
+    public static String titleOf(Context context, Photo photo, boolean fromFollowedAuthor) {
+        return fromFollowedAuthor
+                ? context.getString(R.string.notification_new_photo_author, photo.authorName)
+                : context.getString(R.string.notification_new_photo_place, photo.placeName);
+    }
+
+    /** Species name when known, otherwise the place. */
+    public static String textOf(Context context, Photo photo) {
+        if (!TextUtils.isEmpty(photo.speciesCommonName)) return photo.speciesCommonName;
+        if (!TextUtils.isEmpty(photo.speciesScientificName)) return photo.speciesScientificName;
+        return context.getString(R.string.notification_new_photo_text, photo.placeName);
+    }
+
     /** Shows one notification; tapping it opens the photo detail. */
     @SuppressWarnings("MissingPermission") // checked by canNotify()
     public static void showNewPhoto(Context context, Photo photo, boolean fromFollowedAuthor) {
@@ -54,12 +67,8 @@ public final class NotificationHelper {
             return;
         }
 
-        String title = fromFollowedAuthor
-                ? context.getString(R.string.notification_new_photo_author, photo.authorName)
-                : context.getString(R.string.notification_new_photo_place, photo.placeName);
-        String text = !TextUtils.isEmpty(photo.speciesCommonName) ? photo.speciesCommonName
-                : !TextUtils.isEmpty(photo.speciesScientificName) ? photo.speciesScientificName
-                : context.getString(R.string.notification_new_photo_text, photo.placeName);
+        String title = titleOf(context, photo, fromFollowedAuthor);
+        String text = textOf(context, photo);
 
         Intent intent = new Intent(context, PhotoDetailActivity.class)
                 .putExtra(PhotoDetailActivity.EXTRA_PHOTO_ID, photo.id)

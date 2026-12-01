@@ -53,6 +53,9 @@
         <activity
             android:name=".ui.detail.PhotoDetailActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.notifications.NotificationsActivity"
+            android:exported="false" />
 
         <!-- Gives the camera app a temporary file to write the photo into -->
         <provider

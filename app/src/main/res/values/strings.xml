@@ -218,6 +218,12 @@
     <string name="notification_new_photo_place">Nouvelle photo à %1$s</string>
     <string name="notification_new_photo_text">Publiée à %1$s</string>
 
+    <!-- Recent notifications -->
+    <string name="notifications_title">Notifications récentes</string>
+    <string name="notifications_retention">Notifications des 7 derniers jours</string>
+    <string name="notifications_empty">Aucune notification récente.\nSuivez un auteur ou un lieu depuis le détail d\'une photo.</string>
+    <string name="notifications_error">Impossible de charger les notifications.</string>
+
     <!-- Errors -->
     <string name="error_required">Champ obligatoire</string>
     <string name="error_invalid_email">Adresse e-mail invalide</string>

@@ -10,6 +10,8 @@ import androidx.work.WorkerParameters;
 
 import com.example.plantshare.data.FirestoreContract;
 import com.example.plantshare.data.FollowRepository;
+import com.example.plantshare.data.NotificationRepository;
+import com.example.plantshare.model.AppNotification;
 import com.example.plantshare.data.PhotoRepository;
 import com.example.plantshare.model.Follow;
 import com.example.plantshare.model.Photo;
@@ -28,7 +30,8 @@ import java.util.Set;
 
 /**
  * Background check: finds photos published since the last check and notifies the
- * ones whose author or place is followed by the signed-in user.
+ * ones whose author or place is followed by the signed-in user. Each notification is
+ * also kept in users/{uid}/notifications so it can be opened again from the app.
  * Dates come from Firestore server timestamps only, so a wrong device clock has no effect.
  * doWork() runs on a background thread, so Firestore tasks are awaited directly.
  */
@@ -105,6 +108,7 @@ public class NewPhotosWorker extends Worker {
                 boolean byPlace = followedPlaces.contains(FollowRepository.placeKey(photo.site, photo.placeName));
                 if (byAuthor || byPlace) {
                     NotificationHelper.showNewPhoto(context, photo, byAuthor);
+                    saveToHistory(context, user.getUid(), photo, byAuthor);
                     notified++;
                 }
             }
@@ -116,6 +120,18 @@ public class NewPhotosWorker extends Worker {
         } catch (Exception e) {
             Log.w(TAG, "Check failed, will retry", e);
             return Result.retry();
+        }
+    }
+
+    private static void saveToHistory(Context context, String uid, Photo photo, boolean byAuthor) {
+        try {
+            Tasks.await(new NotificationRepository().save(uid, new AppNotification(photo.id,
+                    NotificationHelper.titleOf(context, photo, byAuthor),
+                    NotificationHelper.textOf(context, photo),
+                    photo.thumbnailBase64)));
+        } catch (Exception e) {
+            // The system notification is already shown; only the history entry is missing.
+            Log.w(TAG, "Notification history saving failed", e);
         }
     }
 

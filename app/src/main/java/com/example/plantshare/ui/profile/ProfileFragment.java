@@ -17,11 +17,12 @@ import com.example.plantshare.data.AuthRepository;
 import com.example.plantshare.data.Callback;
 import com.example.plantshare.ui.auth.LoginActivity;
 import com.example.plantshare.ui.auth.RegisterActivity;
+import com.example.plantshare.ui.notifications.NotificationsActivity;
 import com.google.firebase.auth.FirebaseUser;
 
 /**
  * Profile tab. Anonymous visitor: invitation to log in or register.
- * Registered user: name, e-mail and logout button.
+ * Registered user: name, e-mail, recent notifications and logout button.
  */
 public class ProfileFragment extends Fragment {
 
@@ -51,6 +52,8 @@ public class ProfileFragment extends Fragment {
                 startActivity(new Intent(requireContext(), LoginActivity.class)));
         view.findViewById(R.id.register_button).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), RegisterActivity.class)));
+        view.findViewById(R.id.notifications_button).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), NotificationsActivity.class)));
         view.findViewById(R.id.logout_button).setOnClickListener(v -> logout());
     }
 
