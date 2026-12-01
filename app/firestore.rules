@@ -47,6 +47,13 @@ service cloud.firestore {
       }
     }
 
+    // --------------------------------------------------------------- admins
+    // Created by hand in the Firebase console; a user can only check their own role.
+    match /admins/{userId} {
+      allow get: if isOwner(userId);
+      allow list, write: if false;
+    }
+
     // --------------------------------------------------------------- photos
     match /photos/{photoId} {
       allow read: if isSignedIn();

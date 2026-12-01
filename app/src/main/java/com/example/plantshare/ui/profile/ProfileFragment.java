@@ -18,6 +18,7 @@ import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 
 import com.example.plantshare.R;
+import com.example.plantshare.data.AdminRepository;
 import com.example.plantshare.data.AuthRepository;
 import com.example.plantshare.data.Callback;
 import com.example.plantshare.data.ExportRepository;
@@ -38,24 +39,30 @@ import java.util.List;
 
 /**
  * Profile tab. Anonymous visitor: invitation to log in or register.
- * Registered user: name, e-mail, recent notifications, RDF export (save or share) and logout button.
+ * Registered user: name, e-mail, recent notifications and logout button.
+ * Administrator: RDF export of all public observations or of their own ones,
+ * saved on the device or shared.
  */
 public class ProfileFragment extends Fragment {
 
     private static final String TAG = "ProfileFragment";
-    private static final String EXPORT_FILE = "plantshare_observations.ttl";
+    private static final String EXPORT_FILE_ALL = "plantshare_observations.ttl";
+    private static final String EXPORT_FILE_MINE = "plantshare_my_observations.ttl";
 
     private final AuthRepository authRepository = new AuthRepository();
     private final ExportRepository exportRepository = new ExportRepository();
+    private final AdminRepository adminRepository = new AdminRepository();
 
     private TextView nameText;
     private TextView detailText;
     private View anonymousActions;
     private View registeredActions;
     private View exportButton;
+    private View adminSection;
 
     /** Turtle content waiting for the user to choose where to save it. */
     @Nullable private String pendingTurtle;
+    private String exportFileName = EXPORT_FILE_ALL;
 
     /** System "save as" screen: the user picks the folder (e.g. Downloads) and the file name. */
     private final ActivityResultLauncher<String> saveFileLauncher =
@@ -85,6 +92,7 @@ public class ProfileFragment extends Fragment {
                 startActivity(new Intent(requireContext(), RegisterActivity.class)));
         view.findViewById(R.id.notifications_button).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), NotificationsActivity.class)));
+        adminSection = view.findViewById(R.id.admin_section);
         exportButton = view.findViewById(R.id.export_rdf_button);
         exportButton.setOnClickListener(v -> exportRdf());
         view.findViewById(R.id.logout_button).setOnClickListener(v -> logout());
@@ -110,20 +118,53 @@ public class ProfileFragment extends Fragment {
             anonymousActions.setVisibility(View.VISIBLE);
             registeredActions.setVisibility(View.GONE);
         }
+        updateAdminSection();
     }
 
-    /** Exports the user's photos as a Turtle file (SOSA + GeoSPARQL) and opens the share sheet. */
+    /** The export is an administration task: only shown to administrators. */
+    private void updateAdminSection() {
+        adminSection.setVisibility(View.GONE);
+        adminRepository.isAdmin(new Callback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean admin) {
+                if (!isAdded()) return;
+                adminSection.setVisibility(admin ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.w(TAG, "Admin role check failed", e);
+            }
+        });
+    }
+
+    /** Choice between all public observations and the administrator's own ones. */
     private void exportRdf() {
+        String[] scopes = {
+                getString(R.string.export_rdf_scope_all),
+                getString(R.string.export_rdf_scope_mine)
+        };
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.export_rdf_scope_title)
+                .setItems(scopes, (dialog, which) -> loadAndExport(which == 1))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void loadAndExport(boolean onlyMine) {
         String uid = authRepository.getUid();
-        if (uid == null) return;
+        if (onlyMine && uid == null) return;
+        exportFileName = onlyMine ? EXPORT_FILE_MINE : EXPORT_FILE_ALL;
         exportButton.setEnabled(false);
-        exportRepository.getPhotosOf(uid, new Callback<List<Photo>>() {
+
+        Callback<List<Photo>> callback = new Callback<List<Photo>>() {
             @Override
             public void onSuccess(List<Photo> photos) {
                 if (!isAdded()) return;
                 exportButton.setEnabled(true);
                 if (photos.isEmpty()) {
-                    Toast.makeText(requireContext(), R.string.export_rdf_empty, Toast.LENGTH_LONG).show();
+                    Toast.makeText(requireContext(), onlyMine ? R.string.export_rdf_empty
+                            : R.string.export_rdf_empty_all, Toast.LENGTH_LONG).show();
                     return;
                 }
                 chooseExportAction(TurtleExporter.export(photos));
@@ -135,7 +176,12 @@ public class ProfileFragment extends Fragment {
                 exportButton.setEnabled(true);
                 onExportError(e);
             }
-        });
+        };
+        if (onlyMine) {
+            exportRepository.getPhotosOf(uid, callback);
+        } else {
+            exportRepository.getAllPhotos(callback);
+        }
     }
 
     /** Lets the user save the file on the device or send it to another app. */
@@ -149,7 +195,7 @@ public class ProfileFragment extends Fragment {
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
                         pendingTurtle = turtle;
-                        saveFileLauncher.launch(EXPORT_FILE);
+                        saveFileLauncher.launch(exportFileName);
                     } else {
                         try {
                             shareFile(writeExportFile(turtle));
@@ -175,7 +221,7 @@ public class ProfileFragment extends Fragment {
     private File writeExportFile(String turtle) throws IOException {
         File directory = new File(requireContext().getCacheDir(), "exports");
         if (!directory.exists() && !directory.mkdirs()) throw new IOException("Cannot create " + directory);
-        File file = new File(directory, EXPORT_FILE);
+        File file = new File(directory, exportFileName);
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(turtle.getBytes(StandardCharsets.UTF_8));
         }

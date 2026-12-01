@@ -225,9 +225,14 @@
     <string name="notifications_error">Impossible de charger les notifications.</string>
 
     <!-- RDF export -->
-    <string name="export_rdf_title">Exporter mes observations (RDF)</string>
+    <string name="admin_section_title">Administration</string>
+    <string name="export_rdf_title">Exporter les observations (RDF)</string>
     <string name="export_rdf_help">Fichier Turtle basé sur les ontologies SOSA (observations) et GeoSPARQL (localisation).</string>
     <string name="export_rdf_subject">Observations PlantShare (RDF Turtle)</string>
+    <string name="export_rdf_scope_title">Observations à exporter</string>
+    <string name="export_rdf_scope_all">Toutes les observations publiques</string>
+    <string name="export_rdf_scope_mine">Uniquement mes observations</string>
+    <string name="export_rdf_empty_all">Aucune observation publiée pour le moment.</string>
     <string name="export_rdf_save">Enregistrer sur l\'appareil</string>
     <string name="export_rdf_share">Partager (Drive, e-mail…)</string>
     <string name="export_rdf_saved">Fichier RDF enregistré</string>
